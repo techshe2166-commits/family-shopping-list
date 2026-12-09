@@ -985,7 +985,7 @@ bellState();renderChips();render();setSync('wait');handleShare();
     try{await Au.signInWithPopup(auth,p)}
     catch(e){
       if(/popup-blocked|operation-not-supported|cancelled-popup/.test(e.code||''))await Au.signInWithRedirect(auth,p);
-      else if(!/popup-closed/.test(e.code||''))$('lerr').textContent='ההתחברות לא הצליחה, נסו שוב';
+      else if(!/popup-closed/.test(e.code||''))$('lerr').textContent='ההתחברות לא הצליחה, נסו שוב ('+String(e.code||e.message||'').replace('auth/','')+')';
     }
   });
   Au.getRedirectResult(auth).catch(()=>{});
