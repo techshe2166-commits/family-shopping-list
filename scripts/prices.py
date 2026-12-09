@@ -144,7 +144,8 @@ async def products_of(chain, store):
             p = num(k.get("itemprice"))
             if not p or p <= 0:
                 continue
-            weighed = k.get("bisweighted") == "1" or "ק\"ג" in k.get("unitqty", "") or "קילו" in k.get("unitqty", "")
+            uq = (k.get("unitqty", "") + " " + k.get("unitofmeasure", "")).lower()
+            weighed = k.get("bisweighted") == "1" or bool(re.search(r"ק.?ג|קילו|kg", uq))
             prods[k["itemcode"]] = {"n": k["itemname"], "p": p, "w": weighed,
                                     "u": num(k.get("unitofmeasureprice"))}
         if prods:
@@ -191,6 +192,9 @@ def stem(w):
     return w
 
 
+PROCESSED = ("בחומצ", "במלח", "חמוצ", "צ'יפס", "צפיפס", "מיובש", "קפוא", "משומר", "רסק", "מרוכז", "אבקת", "שרי", "תפוז")
+
+
 def match(name, prods, weighed_hint):
     """Typical price of the product the list item most likely means."""
     words = [stem(w) for w in norm(name).split() if w not in STOP]
@@ -199,22 +203,26 @@ def match(name, prods, weighed_hint):
     cands = []
     for p in prods.values():
         pn = norm(p["n"])
-        if not all(w in pn for w in words):
+        toks = pn.split()
+        if not toks or not all(w in pn for w in words):
             continue
-        first = pn.split()[0] if pn.split() else ""
-        if not first.startswith(words[0]):
+        if not toks[0].startswith(words[0]) or p["p"] > 150:
             continue  # "milk chocolate" is not milk
-        if p["p"] > 150:
-            continue
-        cands.append((len(pn), p))
-    if weighed_hint:
-        w = [c for c in cands if c[1]["w"]]
-        cands = w or cands
+        exact = stem(toks[0]) == words[0] or toks[0] == words[0]
+        processed = any(x in pn for x in PROCESSED) and not any(x in norm(name) for x in PROCESSED)
+        cands.append({"p": p, "exact": exact, "proc": processed, "nt": len(toks)})
     if not cands:
         return None
-    cands.sort(key=lambda c: c[0])
-    short = [c[1] for c in cands if c[0] <= cands[0][0] + 8][:9]
-    short.sort(key=lambda p: p["p"])
+    for key in ("exact", "proc_ok", "weighed"):
+        if key == "exact":
+            sub = [c for c in cands if c["exact"]]
+        elif key == "proc_ok":
+            sub = [c for c in cands if not c["proc"]]
+        else:
+            sub = [c for c in cands if c["p"]["w"]] if weighed_hint else cands
+        cands = sub or cands
+    mn = min(c["nt"] for c in cands)
+    short = sorted([c["p"] for c in cands if c["nt"] <= mn + 2], key=lambda p: p["p"])[:9]
     return short[len(short) // 2]
 
 
