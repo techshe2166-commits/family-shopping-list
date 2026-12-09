@@ -253,7 +253,7 @@ header{padding-top:max(22px,env(safe-area-inset-top))}
     <div class="sum" id="sum">טוען את הרשימה…</div>
     <div class="bar"><i id="prog" style="width:0"></i></div>
   </div>
-  <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
+  <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="pricebtn" id="instBtn" type="button" hidden>📲 התקנת האפליקציה</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
     <form class="areaf" id="areaF" hidden><input id="areaIn" maxlength="60" placeholder="עיר או שכונה, למשל: חולון" aria-label="האזור שלי"><button type="submit">שמירה</button></form>
     <div class="sync" id="sync">מתחבר…</div></div>
 </div></header>
@@ -945,6 +945,22 @@ renderPrices=function(){
   });
 };
 
+/* install button: Android/desktop use the browser prompt, iPhone gets the steps */
+let instEv=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inApp=/FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!standalone)$('instBtn').hidden=false});
+addEventListener('appinstalled',()=>{$('instBtn').hidden=true;lastUndo=null;toast('האפליקציה הותקנה 🎉 אפשר לפתוח אותה ממסך הבית')});
+if(!standalone&&(ios||inApp))$('instBtn').hidden=false;
+$('instBtn').addEventListener('click',async()=>{
+  if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;return}
+  lastUndo=null;
+  if(inApp)toast('כדי להתקין, פתחו את הקישור בדפדפן: ⋮ או ⋯ ואז "פתיחה בדפדפן" (Chrome או Safari)');
+  else if(ios)toast(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)?'באייפון מתקינים מ־Safari: פתחו את הקישור ב־Safari, לחצו על כפתור השיתוף ⬆️ ואז "הוסף למסך הבית"':'לחצו על כפתור השיתוף ⬆️ בתחתית המסך, גללו ובחרו "הוסף למסך הבית"');
+  else toast('בתפריט הדפדפן ⋮ בחרו "התקנת אפליקציה" או "הוספה למסך הבית"');
+  clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),12000);
+});
 bellState();renderChips();render();setSync('wait');handleShare();
 
 (async()=>{
