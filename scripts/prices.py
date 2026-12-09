@@ -285,31 +285,37 @@ def words_of(n):
 
 
 def agent(db, fams, area_deals, today_iso):
-    """Deals agent: tell each family about new deals on what they need or buy often."""
+    """Deals agent: tell each family about new deals on what they need or buy often.
+    At most one alert per product per week and a few per run, so it stays useful."""
     now = int(time.time() * 1000)
     for f in fams:
         pool = [d for k in f["areas"] for d in area_deals.get(k, [])]
-        if not pool or not f["wanted"]:
-            continue
+        old = {k: v for k, v in f["alerts"].items() if isinstance(v, dict) and v.get("v") == 2}
+        alerts = {k: v for k, v in old.items()
+                  if (v.get("until") or "9999") >= today_iso and now - (v.get("t") or 0) < 14 * 864e5}
+        recent = {(v.get("for"), v.get("store")) for v in alerts.values() if now - (v.get("t") or 0) < 7 * 864e5}
         stems = {n: words_of(n) for n in f["wanted"]}
-        alerts = {k: v for k, v in f["alerts"].items()
-                  if isinstance(v, dict) and (v.get("until") or "9999") >= today_iso and now - (v.get("t") or 0) < 14 * 864e5}
-        new = 0
+        best = {}
         for d in pool:
-            dn = norm(d["n"])
-            hit = next((n for n, ws in stems.items() if ws and dn.split() and dn.split()[0].startswith(ws[0]) and all(w in dn for w in ws)), None)
-            if not hit:
+            dn = norm(d["n"]); toks = dn.split()
+            hit = next((n for n, ws in stems.items() if ws and toks and toks[0].startswith(ws[0]) and all(w in dn for w in ws)), None)
+            if not hit or (hit, d["store"]) in recent:
                 continue
             key = hashlib.sha1(f"{d['store']}|{d.get('branch')}|{d['n']}|{d['desc']}".encode()).hexdigest()[:12]
             if key in alerts:
                 continue
-            alerts[key] = {"for": hit, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
+            cur = best.get(hit)
+            score = (d.get("price") is not None, d.get("until") or "")
+            if cur is None or score > cur[0]:
+                best[hit] = (score, key, d)
+        for hit, (_, key, d) in list(best.items())[:5]:
+            alerts[key] = {"v": 2, "for": hit, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
                            "store": d["store"], "branch": d.get("branch", ""), "until": d.get("until", ""), "t": now}
-            new += 1
-        if len(alerts) > 30:
-            alerts = dict(sorted(alerts.items(), key=lambda kv: -(kv[1].get("t") or 0))[:30])
-        if new or len(alerts) != len(f["alerts"]):
-            log(f"  family {f['id'][:4]}…: {new} new deal(s)")
+        if len(alerts) > 20:
+            alerts = dict(sorted(alerts.items(), key=lambda kv: -(kv[1].get("t") or 0))[:20])
+        new = len(alerts) - len(set(alerts) & set(old))
+        if new or set(alerts) != set(f["alerts"]):
+            log(f"  family {f['id'][:4]}…: {new} new deal alert(s)")
             if db is not None and not DRY:
                 db.collection("families").document(f["id"]).update({"dealAlerts": alerts})
 
