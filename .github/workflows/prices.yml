@@ -1,0 +1,32 @@
+name: Nightly prices
+on:
+  schedule:
+    - cron: "30 1 * * *"   # every night, about 03:30 Israel time
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Dry run (no saving)"
+        default: "0"
+      areas:
+        description: "Areas for a dry run, comma separated"
+        default: "קרית ביאליק"
+permissions:
+  contents: read
+concurrency:
+  group: prices
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q il-supermarket-scraper firebase-admin
+      - run: python scripts/prices.py
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY: ${{ github.event.inputs.dry }}
+          DRY_AREAS: ${{ github.event.inputs.areas }}
