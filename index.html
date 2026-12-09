@@ -619,7 +619,7 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 </main>
 
 <nav class="tabs" aria-label="תצוגה">
-  <button id="tList" aria-pressed="true">הרשימה <span id="tCount"></span></button>
+  <button id="tList" aria-pressed="true" aria-label="בית: הרשימה"><span class="emo">🏠</span> בית <span id="tCount"></span></button>
   <button id="tCat" aria-pressed="false">+ הוספת מוצרים</button>
 </nav>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">ביטול</button></div>
@@ -822,7 +822,7 @@ function showArea(){$('areaBtn').textContent=myArea?'📍 האזור שלי: '+m
 $('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaIn').focus()}});
 $('areaF').addEventListener('submit',async e=>{e.preventDefault();const v=$('areaIn').value.trim().slice(0,60);if(!areaDoc)return;
   try{await areaDoc.set({city:v,t:Date.now()});myArea=v;showArea();$('areaF').hidden=true;lastUndo=null;toast(v?'האזור נשמר: '+v:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
-$('tList').addEventListener('click',()=>view('list'));
+$('tList').addEventListener('click',()=>{closeSheet();togglePrices(false);closeDrawer();view('list');scrollTo({top:0,behavior:'smooth'})});
 $('tCat').addEventListener('click',()=>view('cat'));
 
 /* ===== Family extras: saved lists, aisle order, history, codes, deals, alerts =====
