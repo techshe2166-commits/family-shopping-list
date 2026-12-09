@@ -486,6 +486,85 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 </style>
 </head>
 <body data-view="list">
+<div id="splash" aria-hidden="true">
+<div class="sp-glow"></div>
+<div class="sp-stage">
+ <svg class="sp-cart" viewBox="0 0 200 165" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g class="sp-body">
+   <path class="back" d="M44 44H188L170 112H62Z"/>
+   <g class="items">
+    <text class="it i1" x="70" y="58">🍅</text>
+    <text class="it i2" x="96" y="50">🥖</text>
+    <text class="it i3" x="122" y="56">🥑</text>
+    <text class="it i4" x="148" y="58">🧀</text>
+    <text class="it i5" x="110" y="64">🍋</text>
+   </g>
+   <path class="front" d="M44 44H188L170 112H62Z"/>
+   <path class="d2" d="M65 44L77 112M85 44L93 112M106 44L108 112M126 44L124 112M147 44L139 112M167 44L155 112M50 67H182M56 89H176"/>
+   <path class="d1" d="M8 18H28L44 44M44 44H188L170 112H62Z"/>
+   <path class="d1" d="M62 112L54 130H172"/>
+  </g>
+  <g class="sp-wh w1"><circle cx="70" cy="146" r="11"/><circle class="hub" cx="70" cy="146" r="3"/></g>
+  <g class="sp-wh w2"><circle cx="158" cy="146" r="11"/><circle class="hub" cx="158" cy="146" r="3"/></g>
+ </svg>
+ <div class="sp-road"></div>
+ <h2 class="sp-t" id="spT">רשימת הקניות</h2>
+ <p class="sp-sub">קונים ביחד, לא שוכחים כלום</p>
+</div>
+<div class="sp-sparks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+</div>
+<style>
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#3b322a 0,#221e1b 55%,#141211 100%);color:#fff;overflow:hidden;clip-path:circle(150% at 50% 45%);animation:spOut 0.88s cubic-bezier(.7,0,.3,1) 3.9s forwards}
+.sp-glow{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(242,179,61,.28),rgba(242,179,61,.06) 45%,transparent 68%);animation:spGlow 3.52s ease-out both}
+.sp-stage{position:relative;display:flex;flex-direction:column;align-items:center}
+.sp-cart{width:200px;height:165px;stroke:#fff;stroke-width:6.5;filter:drop-shadow(0 0 10px rgba(255,255,255,.25));animation:spRoll 3.36s cubic-bezier(.3,.8,.3,1) both}
+.sp-cart path,.sp-cart circle{stroke-dasharray:400;stroke-dashoffset:400}
+.sp-cart .d1{animation:spDraw 1.12s ease-out 0.24s forwards}
+.sp-cart .d2{stroke-width:4;opacity:.8;stroke:#f2b33d;animation:spDraw 0.8s ease-out 0.88s forwards}
+.sp-wh circle,.sp-wh path{animation:spDraw 0.72s ease-out 0.8s forwards}
+.sp-wh circle{stroke:#f2b33d}.sp-wh path{stroke-width:3;opacity:.9;stroke:#f2b33d}
+.sp-wh{transform-box:fill-box;transform-origin:center;animation:spSpin 1.44s linear 0.16s 2}
+.sp-body{transform-box:fill-box;transform-origin:50% 100%;animation:spBounce 1.76s ease 1.36s both}
+.sp-road{width:0;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,#f2b33d,transparent);margin-top:-6px;animation:spRoad 1.44s ease-out 0.32s forwards}
+.sp-t{font:800 32px Rubik,sans-serif;letter-spacing:-.02em;margin:20px 0 6px;display:flex;color:#fff;text-shadow:0 2px 14px rgba(242,179,61,.35)}
+.sp-t span{display:inline-block;opacity:0;transform:translateY(18px);animation:spUp 0.72s cubic-bezier(.2,.9,.3,1.3) forwards}
+.sp-sub{margin:0;font:500 15px Rubik,sans-serif;color:#f6e3c6;opacity:0;font-size:16px;animation:spFade 0.8s ease 2.8s forwards}
+.sp-sparks{position:absolute;left:50%;top:42%;width:0;height:0}
+.sp-sparks i{position:absolute;width:6px;height:6px;border-radius:50%;background:#f2b33d;box-shadow:0 0 8px #f2b33d;opacity:0;animation:spSpark 1.12s ease-out 2.32s forwards}
+.sp-sparks i:nth-child(1){--x:-90px;--y:-70px}.sp-sparks i:nth-child(2){--x:90px;--y:-80px}.sp-sparks i:nth-child(3){--x:-120px;--y:10px}.sp-sparks i:nth-child(4){--x:120px;--y:0}.sp-sparks i:nth-child(5){--x:-60px;--y:-110px}.sp-sparks i:nth-child(6){--x:60px;--y:-115px;background:#f6f1ea}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spSpin{to{transform:rotate(-360deg)}}
+@keyframes spRoll{0%{transform:translateX(-160px);opacity:0}15%{opacity:1}55%{transform:translateX(6px)}70%,100%{transform:none}}
+@keyframes spBounce{0%,100%{transform:none}12%{transform:scaleY(.94)}24%{transform:scaleY(1.03)}36%{transform:scaleY(.95)}48%{transform:scaleY(1.02)}60%{transform:scaleY(.96)}75%{transform:none}}
+@keyframes spRoad{to{width:220px}}
+@keyframes spUp{to{opacity:1;transform:none}}
+@keyframes spFade{to{opacity:1}}
+@keyframes spGlow{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spSpark{0%{opacity:0;transform:translate(0,0) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
+@keyframes spOut{to{clip-path:circle(0% at 50% 45%)}}
+
+.sp-cart{overflow:visible}
+.sp-cart .d1{stroke-dasharray:700;stroke-dashoffset:700}.sp-cart .d2{stroke-dasharray:1000;stroke-dashoffset:1000}
+.sp-cart .back{fill:rgba(242,179,61,.16);stroke:none}
+.sp-cart .front{fill:rgba(255,255,255,.07);stroke:none}
+.sp-cart .it{fill:#fff;font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:30px;text-anchor:middle;stroke:none;opacity:0;transform-box:fill-box;transform-origin:center}
+.sp-cart .hub{fill:#f2b33d;stroke:none}
+.sp-cart .i1{animation:spI1 .9s cubic-bezier(.4,0,.7,1) 1.2s forwards}
+.sp-cart .i2{animation:spI2 .9s cubic-bezier(.4,0,.7,1) 1.45s forwards}
+.sp-cart .i3{animation:spI3 .9s cubic-bezier(.4,0,.7,1) 1.7s forwards}
+.sp-cart .i4{animation:spI4 .9s cubic-bezier(.4,0,.7,1) 1.95s forwards}
+.sp-cart .i5{animation:spI5 .9s cubic-bezier(.4,0,.7,1) 2.2s forwards}
+@keyframes spI1{0%{opacity:0;transform:translate(-120px,-200px) rotate(-60deg)}25%{opacity:1}85%{transform:translate(0,4px) rotate(0)}100%{opacity:1;transform:none}}
+@keyframes spI2{0%{opacity:0;transform:translate(110px,-220px) rotate(70deg)}25%{opacity:1}85%{transform:translate(0,4px) rotate(-25deg)}100%{opacity:1;transform:rotate(-25deg)}}
+@keyframes spI3{0%{opacity:0;transform:translate(-30px,-240px) rotate(40deg)}25%{opacity:1}85%{transform:translate(0,4px)}100%{opacity:1;transform:none}}
+@keyframes spI4{0%{opacity:0;transform:translate(140px,-160px) rotate(-50deg)}25%{opacity:1}85%{transform:translate(0,4px) rotate(10deg)}100%{opacity:1;transform:rotate(10deg)}}
+@keyframes spI5{0%{opacity:0;transform:translate(-150px,-120px) rotate(60deg)}25%{opacity:1}85%{transform:translate(0,4px) rotate(-8deg)}100%{opacity:1;transform:rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){#splash{display:none}}
+</style>
+<script>(function(){var s=document.getElementById('splash');try{if(sessionStorage.getItem('shoplist.splash')){s.remove();return}sessionStorage.setItem('shoplist.splash','1')}catch(e){}
+var t=document.getElementById('spT'),w=t.textContent;t.textContent='';t.setAttribute('aria-label',w);[].forEach.call(w,function(ch,i){var e=document.createElement('span');e.textContent=ch===' '?'\u00a0':ch;e.style.animationDelay=(2.15+i*0.06)+'s';t.appendChild(e)});
+s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remove()},5000)})();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
 <linearGradient id="g-lk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f6f4e8"/><stop offset=".55" stop-color="#eef0d6"/><stop offset="1" stop-color="#a9cf6e"/></linearGradient>
