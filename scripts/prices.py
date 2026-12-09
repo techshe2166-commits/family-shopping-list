@@ -237,6 +237,11 @@ def match(name, prods, weighed_hint):
 
 
 # ---------- main ----------
+# Always priced, so the comparison is ready as soon as someone adds these.
+COMMON = {n: "kg" for n in ["עגבניות", "מלפפונים", "בצל", "תפוחי אדמה", "גזר", "פלפל", "בננות", "תפוחים", "לימון", "אבוקדו", "חסה"]}
+COMMON.update({n: "u" for n in ["חלב", "ביצים", "לחם", "גבינה לבנה", "קוטג", "גבינה צהובה", "יוגורט", "חמאה", "שמנת", "אורז", "פסטה", "קמח", "סוכר", "שמן", "קפה", "תה", "טחינה", "חומוס", "טונה", "קטשופ", "שוקו", "מים מינרליים", "נייר טואלט", "סבון כלים", "חזה עוף", "שניצל", "בשר טחון"]})
+
+
 def load_families():
     import firebase_admin
     from firebase_admin import credentials, firestore
@@ -253,7 +258,7 @@ def load_families():
                     names[it["n"]] = it.get("u") or ""
         for c in cities:
             if area_key(c):
-                a = by_area.setdefault(area_key(c), {"area": c.strip(), "items": {}})
+                a = by_area.setdefault(area_key(c), {"area": c.strip(), "items": dict(COMMON)})
                 a["items"].update(names)
     return db, by_area
 
