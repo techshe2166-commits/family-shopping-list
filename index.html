@@ -885,11 +885,17 @@ function renderPrices(){
   const el=$('prices');
   if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל לילה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
   el.innerHTML=priceData.map(z=>{
-    const st=Array.isArray(z.stores)?z.stores:[];const it=Array.isArray(z.items)?z.items:[];
-    const tots=st.map(s=>typeof s.total==='number'?s.total:Infinity);const min=Math.min(...tots);const bi=tots.indexOf(min);
+    const st=Array.isArray(z.stores)?z.stores:[];
+    // show only what is on this list, and total it with this list's quantities
+    const mine={};Object.values(items).forEach(i=>{if(i&&i.n)mine[i.n]=i});
+    const it=(Array.isArray(z.items)?z.items:[]).filter(r=>mine[r.n]);
+    if(!it.length)return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><p class="note">עוד אין מחירים למוצרים שברשימה הזאת. המחירים מתעדכנים כל לילה לפי מה שברשימות.</p></div>`;
+    const qOf=r=>{const q=+mine[r.n].q||1;return q>0?q:1};
+    st.forEach((s,i)=>{let t=0,miss=0;it.forEach(r=>{const p=(r.prices||[])[i];if(typeof p==='number')t+=p*qOf(r);else miss++});s.total=Math.round(t*100)/100;s.missing=miss||''});
+    const tots=st.map(s=>typeof s.total==='number'&&s.total>0?s.total:Infinity);const min=Math.min(...tots);const bi=tots.indexOf(min);
     const head=`<tr><th>מוצר</th>${st.map((s,i)=>`<th${i===bi?' class="best"':''}>${esc(s.name)}${s.branch?`<br><small>${esc(s.branch)}</small>`:''}</th>`).join('')}</tr>`;
     const rows=it.map(r=>{const pr=Array.isArray(r.prices)?r.prices:[];const ok=pr.filter(x=>typeof x==='number');const lo=ok.length?Math.min(...ok):null;
-      return `<tr><td>${esc(r.n)}${r.unit?` <small>(${esc(r.unit)})</small>`:''}</td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}">${fmt(pr[i])}</td>`).join('')}</tr>`}).join('');
+      return `<tr><td>${esc(r.n)} <small>×${esc(fmtQ(mine[r.n]))}${r.unit?` · ${esc(r.unit)}`:''}</small></td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}">${fmt(pr[i])}</td>`).join('')}</tr>`}).join('');
     const tot=`<tr class="tot"><td>סה"כ סל</td>${st.map((s,i)=>`<td class="n${i===bi?' best':''}">${fmt(s.total)}${s.missing?`<br><small>חסרים ${esc(s.missing)}</small>`:''}</td>`).join('')}</tr>`;
     return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><div class="meta">${z.who?esc(z.who)+' · ':''}עודכן ${esc(z.date||'')}</div>${bi>=0&&isFinite(min)?`<div class="win">הכי זול: ${esc(st[bi].name)} · ${fmt(min)}</div>`:''}<div class="ptw"><table class="pt">${head}${rows}${tot}</table></div>${z.note?`<p class="note">${esc(z.note)}</p>`:''}</div>`}).join('');
 }

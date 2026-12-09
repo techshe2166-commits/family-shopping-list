@@ -186,9 +186,14 @@ STOP = {"של", "עם", "ללא", "בטעם", "טרי", "טריים", "טריו�
 
 
 def stem(w):
-    for suf in ("ים", "ות", "ה", "ת"):
-        if len(w) > 3 and w.endswith(suf):
-            return w[:-len(suf)]
+    """Rough Hebrew base form: עגבניות/עגבניה -> עגבנ, מלפפונים -> מלפפונ."""
+    if len(w) >= 5:
+        for suf in ("ימ", "ות", "יה"):
+            if w.endswith(suf):
+                w = w[:-2]
+                break
+    if len(w) >= 5 and w[-1] in "יהת":
+        w = w[:-1]
     return w
 
 
@@ -208,7 +213,7 @@ def match(name, prods, weighed_hint):
             continue
         if not toks[0].startswith(words[0]) or p["p"] > 150:
             continue  # "milk chocolate" is not milk
-        exact = stem(toks[0]) == words[0] or toks[0] == words[0]
+        exact = stem(toks[0]) == words[0]
         processed = any(x in pn for x in PROCESSED) and not any(x in norm(name) for x in PROCESSED)
         cands.append({"p": p, "exact": exact, "proc": processed, "nt": len(toks)})
     if not cands:
@@ -223,9 +228,12 @@ def match(name, prods, weighed_hint):
         else:
             sub = [c for c in cands if c["p"]["w"]] if weighed_hint else cands
         cands = sub or cands
+    plain = [c for c in cands if c["nt"] <= len(words)]
+    if plain:  # the bare product name, e.g. "עגבניה" sold by weight
+        cands = plain
     mn = min(c["nt"] for c in cands)
     short = sorted([c["p"] for c in cands if c["nt"] <= mn + 2], key=lambda p: p["p"])[:9]
-    return short[len(short) // 2]
+    return short[(len(short) - 1) // 2]
 
 
 # ---------- main ----------
