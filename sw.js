@@ -1,5 +1,5 @@
 // Service worker: lets the app open without internet and install to the home screen.
-const V = 'shop-v12';
+const V = 'shop-v13';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   const same = u.origin === self.location.origin;
   if (same && (r.mode === 'navigate' || /\.(html|js)$/.test(u.pathname) || u.pathname.endsWith('/'))) {
     // App files: network first so updates arrive, cache when offline.
-    e.respondWith(fetch(r).then(res => {
+    e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
       const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)); return res;
     }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
     return;
