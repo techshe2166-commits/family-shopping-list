@@ -192,7 +192,7 @@ def stem(w):
     return w
 
 
-PROCESSED = ("בחומצ", "במלח", "חמוצ", "צ'יפס", "צפיפס", "מיובש", "קפוא", "משומר", "רסק", "מרוכז", "אבקת", "שרי", "תפוז")
+PROCESSED = ("בחומצ", "במלח", "במי מלח", "כבוש", "חמוצ", "קורניש", "ציפס", "מיובש", "קפוא", "משומר", "רסק", "מרוסק", "חתוכ", "מרוכז", "אבקת", "שרי", "אורגני", "מיצ", "ממרח", "רוטב")
 
 
 def match(name, prods, weighed_hint):
@@ -213,7 +213,9 @@ def match(name, prods, weighed_hint):
         cands.append({"p": p, "exact": exact, "proc": processed, "nt": len(toks)})
     if not cands:
         return None
-    for key in ("exact", "proc_ok", "weighed"):
+    if DRY:
+        log("      cands:", " | ".join(sorted({c["p"]["n"] for c in cands}, key=len)[:10]))
+    for key in ("exact", "proc_ok"):
         if key == "exact":
             sub = [c for c in cands if c["exact"]]
         elif key == "proc_ok":
