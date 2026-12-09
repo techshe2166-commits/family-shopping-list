@@ -167,6 +167,16 @@ body[data-view=cat] #listPane{display:none}
 label.xrow{cursor:pointer}label.xrow input{width:22px;height:22px;flex:none;accent-color:var(--green)}
 .split{background:light-dark(#fff6d6,#3a3112);border-radius:14px;padding:10px 12px;margin:6px 0 10px}.split small{color:var(--mut)}
 .new{display:inline-block;background:var(--yel);color:#222;border-radius:999px;font-size:12px;font-weight:700;padding:0 8px;margin-inline-start:6px;vertical-align:middle}
+h1 .ren{border:0;background:rgba(255,255,255,.18);border-radius:10px;font-size:18px;width:36px;height:36px;vertical-align:middle;padding:0}
+#nameF{margin-top:8px}
+#onb{position:fixed;inset:0;z-index:60;background:rgba(20,16,10,.55);display:grid;place-items:center;padding:20px}
+#onb[hidden]{display:none}
+.obox{position:relative;background:var(--bg);border-radius:28px;max-width:380px;width:100%;padding:28px 22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.obox .emo{font-size:64px;display:block;margin:6px 0 8px}
+.obox h2{margin:0 0 8px}.obox p{margin:0 0 16px;color:var(--mut);min-height:72px}
+.obskip{position:absolute;top:14px;inset-inline-start:16px}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--red);width:22px;border-radius:6px}
+.obb{display:flex;justify-content:space-between;gap:10px;align-items:center}.obb .gbtn{font-size:16px;min-height:48px;padding:10px 22px}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
 #login[hidden]{display:none}
 .lbox{max-width:380px;text-align:center}
@@ -249,15 +259,17 @@ header{padding-top:max(22px,env(safe-area-inset-top))}
 </defs></svg>
 <header><div class="fun emo" aria-hidden="true">🍅🥕🍋🥦🍇</div><div class="hin">
   <div>
-    <h1>רשימת הקניות של המשפחה</h1>
+    <h1><span id="h1t">רשימת הקניות של המשפחה</span> <button class="ren" id="renameBtn" type="button" aria-label="שינוי שם הרשימה">✏️</button></h1>
+    <form class="areaf" id="nameF" hidden><input id="nameIn" maxlength="40" aria-label="שם הרשימה" placeholder="למשל: הקניות של משפחת כהן"><button type="submit">שמירה</button></form>
     <div class="sum" id="sum">טוען את הרשימה…</div>
     <div class="bar"><i id="prog" style="width:0"></i></div>
   </div>
-  <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="pricebtn" id="instBtn" type="button" hidden>📲 התקנת האפליקציה</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
+  <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="pricebtn" id="instBtn" type="button" hidden>📲 התקנת האפליקציה</button><button class="areabtn" id="helpBtn" type="button">❓ מדריך</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
     <form class="areaf" id="areaF" hidden><input id="areaIn" maxlength="60" placeholder="עיר או שכונה, למשל: חולון" aria-label="האזור שלי"><button type="submit">שמירה</button></form>
     <div class="sync" id="sync">מתחבר…</div></div>
 </div></header>
 
+<div id="onb" role="dialog" aria-modal="true" aria-labelledby="obH" hidden><div class="obox"><button class="rm obskip" id="obSkip" type="button">דילוג</button><span class="emo" id="obE"></span><h2 id="obH"></h2><p id="obP"></p><div class="dots" id="obDots"></div><div class="obb"><button class="ghost" id="obBack" type="button">הקודם</button><button class="gbtn" id="obNext" type="button">הבא</button></div></div></div>
 <div id="login" hidden><div class="lbox"><span class="emo">🛒</span><h2>רשימת הקניות של המשפחה</h2>
 <p id="lmsg">מתחברים פעם אחת, וכל המשפחה רואה את אותה רשימה ומי הוסיף מה.</p>
 <button class="gbtn" id="loginBtn" type="button">התחברות עם גוגל</button><div class="lerr" id="lerr" role="alert"></div><p class="note">כל משפחה מקבלת רשימה נפרדת משלה. <a href="privacy.html">מדיניות פרטיות</a></p></div></div>
@@ -274,7 +286,7 @@ header{padding-top:max(22px,env(safe-area-inset-top))}
     <div class="tools" id="tools" role="toolbar" aria-label="כלים"><button class="ghost" data-sheet="lists" type="button">⭐ רשימות קבועות</button><button class="ghost" data-sheet="aisle" type="button">🧭 סדר המעברים</button><button class="ghost" data-sheet="hist" type="button">📊 היסטוריה והוצאות</button><button class="ghost" data-sheet="deals" type="button">🏷️ מבצעים</button></div>
     <div class="panhead">
       <h2 id="lh">מה צריך לקנות</h2>
-      <button class="ghost" id="clearDone" hidden>ניקוי מה שכבר בעגלה</button>
+      <span class="hbtns"><button class="ghost" id="clearDone" hidden>ניקוי מה שכבר בעגלה</button><button class="ghost" id="clearAll" hidden>🗑️ ניקוי כל הרשימה</button></span>
     </div>
     <div id="list"></div>
   </section>
@@ -400,7 +412,7 @@ function render(){
   $('sum').textContent=all.length?`${all.length} מוצרים ברשימה · ${done} כבר בעגלה`:'הרשימה ריקה';
   $('prog').style.width=all.length?(done/all.length*100)+'%':'0';
   $('tCount').textContent=all.length?`(${all.length-done})`:'';
-  $('clearDone').hidden=!done;
+  $('clearDone').hidden=!done;$('clearAll').hidden=!all.length;
   if(!all.length){
     $('list').innerHTML=budgetBox()+outBox()+`<div class="empty"><span class="emo">🧺</span>עוד לא הוספתם כלום.<br>בחרו מוצרים מהקטגוריות כדי להתחיל.<br><br><button class="ghost" data-go="cat">לבחירת מוצרים</button></div>`;
   }else{
@@ -961,7 +973,31 @@ $('instBtn').addEventListener('click',async()=>{
   else toast('בתפריט הדפדפן ⋮ בחרו "התקנת אפליקציה" או "הוספה למסך הבית"');
   clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),12000);
 });
-bellState();renderChips();render();setSync('wait');handleShare();
+/* ===== Round 3: clear all, list name, first-time guide ===== */
+const DEF_TITLE='רשימת הקניות של המשפחה';
+function showTitle(){const t=(typeof extra.title==='string'&&extra.title.trim())||DEF_TITLE;$('h1t').textContent=t;document.title=t}
+$('renameBtn').addEventListener('click',()=>{const f=$('nameF');f.hidden=!f.hidden;if(!f.hidden){$('nameIn').value=(extra.title||'').trim()||DEF_TITLE;$('nameIn').select()}});
+$('nameF').addEventListener('submit',e=>{e.preventDefault();const v=$('nameIn').value.trim().slice(0,40);setExtra(['title'],v&&v!==DEF_TITLE?v:undefined);showTitle();$('nameF').hidden=true;lastUndo=null;toast('השם נשמר לכל המשפחה')});
+$('clearAll').addEventListener('click',()=>{const ids=Object.keys(items);remove(ids,`הרשימה נוקתה (${ids.length} מוצרים)`)});
+/* first-time guide */
+const STEPS=[
+ ['🛒','ברוכים הבאים!','זו רשימת קניות משותפת לכל המשפחה. כל מה שמישהו מוסיף מופיע אצל כולם מיד.'],
+ ['➕','מוסיפים מוצרים','לוחצים "הוספת מוצרים" ובוחרים מהקטגוריות, מקלידים, אומרים בקול 🎤 או סורקים ברקוד 📷.'],
+ ['✓','בסופר','מסמנים ✓ כל מוצר שנכנס לעגלה. בסוף לוחצים "ניקוי מה שכבר בעגלה", והקנייה נשמרת בהיסטוריה.'],
+ ['👨‍👩‍👧','מזמינים את המשפחה','"הזמנת המשפחה" שולח קישור בוואטסאפ. מי שמצטרף רואה את אותה רשימה.'],
+ ['⭐','עוד כלים','רשימות קבועות, חגים, מתכונים, תקציב והשוואת מחירים נמצאים בשורת הכפתורים מעל הרשימה. ✏️ ליד השם משנה את שם הרשימה.']
+];
+let step=0;
+function showStep(){const [e,h,p]=STEPS[step];$('obE').textContent=e;$('obH').textContent=h;$('obP').textContent=p;$('obDots').innerHTML=STEPS.map((_,i)=>`<i${i===step?' class="on"':''}></i>`).join('');$('obNext').textContent=step<STEPS.length-1?'הבא':'בואו נתחיל';$('obBack').hidden=!step}
+function openGuide(){step=0;showStep();$('onb').hidden=false;$('obNext').focus()}
+function closeGuide(){$('onb').hidden=true;try{localStorage.setItem('shoplist.onboarded','1')}catch(e){}}
+$('obNext').addEventListener('click',()=>{if(step<STEPS.length-1){step++;showStep()}else closeGuide()});
+$('obBack').addEventListener('click',()=>{if(step){step--;showStep()}});
+$('obSkip').addEventListener('click',closeGuide);
+$('helpBtn').addEventListener('click',openGuide);
+function maybeGuide(){if(!localStorage.getItem('shoplist.onboarded')&&$('login').hidden)openGuide()}
+
+showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey))maybeGuide();
 
 (async()=>{
   // Economy (free Firebase plan): the whole family list lives in ONE document,
@@ -1032,7 +1068,7 @@ bellState();renderChips();render();setSync('wait');handleShare();
       if(!fam){
         fam=randId();fresh=true;
         const start={};Object.values(items).forEach(it=>{start[it.id]=clean({...it,by:it.by||me})});
-        await F.setDoc(F.doc(db,'families',fam),{members:[me],names:{[me]:name},items:start,areas:{},lists:extra.lists||{},order:extra.order||[],hist:extra.hist||{},codes:extra.codes||{},buys:extra.buys||{},diet:extra.diet||[],budget:+extra.budget||0,t:Date.now()});
+        await F.setDoc(F.doc(db,'families',fam),{members:[me],names:{[me]:name},items:start,areas:{},...(extra.title?{title:extra.title}:{}),lists:extra.lists||{},order:extra.order||[],hist:extra.hist||{},codes:extra.codes||{},buys:extra.buys||{},diet:extra.diet||[],budget:+extra.budget||0,t:Date.now()});
         await F.setDoc(uref,{fam});
       }
     }catch(e){setSync('err');return}
@@ -1054,9 +1090,9 @@ bellState();renderChips();render();setSync('wait');handleShare();
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
       items=next;persistLocal();
-      extra={lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
+      extra={title:typeof v.title==='string'?v.title:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
-      if(sheetKind&&sheetKind!=='scan')renderSheet();
+      showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;
       col={doc:id=>({
         set:val=>F.updateDoc(ref,new F.FieldPath('items',id),val),
@@ -1068,7 +1104,7 @@ bellState();renderChips();render();setSync('wait');handleShare();
     usr={profiles:async ids=>{const o={};ids.forEach(i=>o[i]={name:famNames[i]});return o}};
     areaDoc={set:val=>F.updateDoc(ref,new F.FieldPath('areas',me),val)};
     ['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=false);
-    render();
+    render();maybeGuide();
   });
 })();
 }
