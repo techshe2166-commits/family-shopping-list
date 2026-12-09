@@ -483,6 +483,10 @@ html[data-look=dark] .ren{background:#17191e!important;border-color:#262a31!impo
 @media(prefers-color-scheme:dark){html[data-look=auto] .ren{background:#17191e!important;border-color:#262a31!important}}
 html[data-look=dark] .row:not(.done) .chk{color:transparent}
 @media(prefers-color-scheme:dark){html[data-look=auto] .row:not(.done) .chk{color:transparent}}
+.menub.dot::after{content:"";position:absolute;top:6px;inset-inline-end:6px;width:10px;height:10px;border-radius:50%;background:#e2392c;box-shadow:0 0 0 2px var(--bg)}
+.dcount{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#e2392c;color:#fff;font-size:12px;padding:0 5px;margin-inline-start:4px}
+.agent{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}.agent>b{display:block;font-size:16px}.agent>small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.xrow.newd{box-shadow:inset 4px 0 0 #e2392c}
 </style>
 </head>
 <body data-view="list">
@@ -883,13 +887,13 @@ let priceData=[];
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function renderPrices(){
   const el=$('prices');
-  if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל לילה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
+  if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל שעה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
   el.innerHTML=priceData.map(z=>{
     const st=Array.isArray(z.stores)?z.stores:[];
     // show only what is on this list, and total it with this list's quantities
     const mine={};Object.values(items).forEach(i=>{if(i&&i.n)mine[i.n]=i});
     const it=(Array.isArray(z.items)?z.items:[]).filter(r=>mine[r.n]);
-    if(!it.length)return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><p class="note">עוד אין מחירים למוצרים שברשימה הזאת. המחירים מתעדכנים כל לילה לפי מה שברשימות.</p></div>`;
+    if(!it.length)return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><p class="note">עוד אין מחירים למוצרים שברשימה הזאת. המחירים מתעדכנים כל שעה לפי מה שברשימות.</p></div>`;
     const qOf=r=>{const q=+mine[r.n].q||1;return q>0?q:1};
     st.forEach((s,i)=>{let t=0,miss=0;it.forEach(r=>{const p=(r.prices||[])[i];if(typeof p==='number')t+=p*qOf(r);else miss++});s.total=Math.round(t*100)/100;s.missing=miss||''});
     const tots=st.map(s=>typeof s.total==='number'&&s.total>0?s.total:Infinity);const min=Math.min(...tots);const bi=tots.indexOf(min);
@@ -916,6 +920,17 @@ const XKEY='shoplist.extra';
 let extra={lists:{},order:[],hist:{},codes:{}};
 try{Object.assign(extra,JSON.parse(localStorage.getItem(XKEY)||'{}'))}catch(e){}
 let extraSave=null,dealsLoad=null,dealData=null;
+// deals agent: alerts the nightly/hourly job leaves in the family doc
+let dealAlerts={},dealsFirst=true;const DSEEN='shoplist.dealSeen';
+const dealSeen=()=>+localStorage.getItem(DSEEN)||0;
+function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length;
+  $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
+function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
+  const fresh=Object.entries(dealAlerts).filter(([k,a])=>!before[k]&&(a.t||0)>dealSeen());
+  if(!dealsFirst&&fresh.length){const a=fresh[0][1];const body=`${a.n}: ${a.desc}${a.price?' · '+fmt(+a.price):''} · ${a.store}`;
+    lastUndo=null;toast('🏷️ מבצע על '+(a.for||a.n)+' ב'+a.store);
+    if(document.hidden&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker.ready.then(r=>r.showNotification('🏷️ נמצא מבצע',{body,tag:'shop-deal',icon:'icons/icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
+  dealsFirst=false;dealBadge()}
 function setExtra(path,val){
   let o=extra;for(let i=0;i<path.length-1;i++){if(!o[path[i]]||typeof o[path[i]]!=='object')o[path[i]]={};o=o[path[i]]}
   const k=path[path.length-1];if(val===undefined)delete o[k];else o[k]=val;
@@ -973,13 +988,16 @@ function renderSheet(){
     return;
   }
   if(sheetKind==='deals'){
-    if(dealData===null){el.innerHTML='<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
+    const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0));
+    const seen=dealSeen();try{localStorage.setItem(DSEEN,String(Date.now()))}catch(e){}setTimeout(dealBadge,0);
+    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${esc(a.desc||'')}${a.price?' · '+fmt(+a.price):''} · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${a.until?' · עד '+esc(a.until):''}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div><h3 class="xh">כל המבצעים באזור</h3>`;
+    if(dealData===null){el.innerHTML=agentBox+'<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
     const mine=new Set(Object.values(items).map(i=>i.n));
     const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>all.push({...d,area:z.area})));
     const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
     all.sort((a,b)=>hit(b)-hit(a));
-    el.innerHTML=all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${esc(d.desc||'')}${d.price?' · '+fmt(+d.price):''} · ${esc(d.store||'')}${d.branch?' '+esc(d.branch):''}${d.until?' · עד '+esc(d.until):''}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
-      :`<p class="note">עוד אין מבצעים להצגה. הם יתעדכנו כאן אוטומטית כל לילה, לפי האזור שכל אחד בחר ב"📍 האזור שלי", יחד עם השוואת המחירים.</p>`;
+    el.innerHTML=agentBox+(all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${esc(d.desc||'')}${d.price?' · '+fmt(+d.price):''} · ${esc(d.store||'')}${d.branch?' '+esc(d.branch):''}${d.until?' · עד '+esc(d.until):''}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
+      :`<p class="note">עוד אין מבצעים להצגה. הם מתעדכנים כאן אוטומטית כל שעה, לפי האזור שכל אחד בחר ב"📍 האזור שלי".</p>`);
     return;
   }
   if(sheetKind==='scan'){
@@ -1511,7 +1529,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   // Prices are shared by area across all families and read only when the panel opens.
   let pricesAt=0;
   $('priceBtn').addEventListener('click',async()=>{
-    if(!fdoc||Date.now()-pricesAt<10*60e3)return;
+    if(!fdoc||Date.now()-pricesAt<5*60e3)return;
     pricesAt=Date.now();
     const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];
     const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'prices',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));
@@ -1553,7 +1571,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     stop=F.onSnapshot(ref,{includeMetadataChanges:true},d=>{
       if(!d.exists()){if(!d.metadata.fromCache){localStorage.removeItem(LF);setSync('err')}return}
       const v=d.data()||{};
-      famNames=v.names||{};famAreas=v.areas||{};
+      famNames=v.names||{};famAreas=v.areas||{};gotDeals(v.dealAlerts);
       if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)F.updateDoc(ref,{['names.'+me]:name}).catch(()=>{})}
       docMain=v.items||{};
       if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}

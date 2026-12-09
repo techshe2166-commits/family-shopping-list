@@ -7,7 +7,7 @@ Runs on GitHub Actions (free for public repos); Firestore usage is a few
 documents per area per night, far inside the free Spark plan.
 Without the FIREBASE_SERVICE_ACCOUNT secret it runs as a dry run on DRY_AREAS.
 """
-import asyncio, glob, json, os, re, shutil, sys, time
+import asyncio, glob, hashlib, json, os, re, shutil, sys, time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
@@ -247,7 +247,7 @@ def load_families():
     from firebase_admin import credentials, firestore
     firebase_admin.initialize_app(credentials.Certificate(json.loads(SA)))
     db = firestore.client()
-    by_area = {}
+    by_area, fams = {}, []
     for d in db.collection("families").stream():
         v = d.to_dict() or {}
         cities = {(a or {}).get("city", "") for a in (v.get("areas") or {}).values()}
@@ -256,11 +256,62 @@ def load_families():
             for it in src.values():
                 if isinstance(it, dict) and it.get("n"):
                     names[it["n"]] = it.get("u") or ""
+        # things the family buys again and again also count for the deals agent
+        often = [b.get("n") for b in (v.get("buys") or {}).values()
+                 if isinstance(b, dict) and b.get("n") and len(b.get("d") or []) >= 2]
+        keys = {area_key(c) for c in cities if area_key(c)}
+        fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often),
+                     "alerts": v.get("dealAlerts") or {}})
         for c in cities:
             if area_key(c):
                 a = by_area.setdefault(area_key(c), {"area": c.strip(), "items": dict(COMMON)})
                 a["items"].update(names)
-    return db, by_area
+    return db, by_area, fams
+
+
+def changed(db, col, key, doc):
+    """Write only when the content really changed (saves free-tier writes)."""
+    body = json.dumps({k: v for k, v in doc.items() if k not in ("t", "date")}, ensure_ascii=False, sort_keys=True)
+    h = hashlib.sha1(body.encode()).hexdigest()[:16]
+    doc["h"] = h
+    if db is None:
+        return True
+    cur = db.collection(col).document(key).get()
+    return not (cur.exists and (cur.to_dict() or {}).get("h") == h)
+
+
+def words_of(n):
+    return [stem(w) for w in norm(n).split() if w not in STOP]
+
+
+def agent(db, fams, area_deals, today_iso):
+    """Deals agent: tell each family about new deals on what they need or buy often."""
+    now = int(time.time() * 1000)
+    for f in fams:
+        pool = [d for k in f["areas"] for d in area_deals.get(k, [])]
+        if not pool or not f["wanted"]:
+            continue
+        stems = {n: words_of(n) for n in f["wanted"]}
+        alerts = {k: v for k, v in f["alerts"].items()
+                  if isinstance(v, dict) and (v.get("until") or "9999") >= today_iso and now - (v.get("t") or 0) < 14 * 864e5}
+        new = 0
+        for d in pool:
+            dn = norm(d["n"])
+            hit = next((n for n, ws in stems.items() if ws and dn.split() and dn.split()[0].startswith(ws[0]) and all(w in dn for w in ws)), None)
+            if not hit:
+                continue
+            key = hashlib.sha1(f"{d['store']}|{d.get('branch')}|{d['n']}|{d['desc']}".encode()).hexdigest()[:12]
+            if key in alerts:
+                continue
+            alerts[key] = {"for": hit, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
+                           "store": d["store"], "branch": d.get("branch", ""), "until": d.get("until", ""), "t": now}
+            new += 1
+        if len(alerts) > 30:
+            alerts = dict(sorted(alerts.items(), key=lambda kv: -(kv[1].get("t") or 0))[:30])
+        if new or len(alerts) != len(f["alerts"]):
+            log(f"  family {f['id'][:4]}…: {new} new deal(s)")
+            if db is not None and not DRY:
+                db.collection("families").document(f["id"]).update({"dealAlerts": alerts})
 
 
 async def main():
@@ -271,13 +322,16 @@ async def main():
         areas = [a.strip() for a in os.environ.get("DRY_AREAS", "קרית ביאליק").split(",") if a.strip()]
         sample = {"עגבניות": "kg", "מלפפונים": "kg", "חלב": "u", "ביצים": "u", "לחם": "u", "בננות": "kg", "גבינה לבנה": "u", "קוטג": "u"}
         by_area = {area_key(a): {"area": a, "items": dict(sample)} for a in areas}
+        fams = [{"id": "dry", "areas": set(by_area), "wanted": set(sample), "alerts": {}}]
     else:
-        db, by_area = load_families()
+        db, by_area, fams = load_families()
     log("areas:", [v["area"] for v in by_area.values()])
     if not by_area:
         return
     stores = {c: await stores_of(c) for c, _ in CHAINS}
-    today = datetime.now(IL).strftime("%d/%m/%Y")
+    today = datetime.now(IL).strftime("%d/%m/%Y %H:%M")
+    today_iso = datetime.now(IL).strftime("%Y-%m-%d")
+    area_deals = {}
     for key, a in by_area.items():
         log(f"== {a['area']} ({len(a['items'])} items)")
         cols, deals = [], []
@@ -290,9 +344,11 @@ async def main():
             if not prods:
                 continue
             cols.append((heb, st, prods))
-            for d in (await promos_of(chain, st, prods, a["items"].keys()))[:40]:
+            allp = await promos_of(chain, st, prods, a["items"].keys())
+            for d in allp:
                 d.update(store=heb, branch=st["name"])
-                deals.append(d)
+            area_deals.setdefault(key, []).extend(allp)
+            deals.extend(allp[:40])
         if not cols:
             log("  no stores found for area; skipping")
             continue
@@ -318,10 +374,14 @@ async def main():
                "stores": stores_out, "items": rows_out, "t": int(time.time() * 1000)}
         ddoc = {"area": a["area"], "date": today, "items": deals[:120], "t": int(time.time() * 1000)}
         log(json.dumps({"stores": stores_out, "sample": rows_out[:8], "deals": len(deals)}, ensure_ascii=False))
-        if db is not None:
-            db.collection("prices").document(key).set(doc)
-            db.collection("deals").document(key).set(ddoc)
-            log("  saved")
+        for col, body in (("prices", doc), ("deals", ddoc)):
+            if changed(db, col, key, body):
+                if db is not None and not DRY:
+                    db.collection(col).document(key).set(body)
+                log(f"  {col}: saved")
+            else:
+                log(f"  {col}: no change")
+    agent(db, fams, area_deals, today_iso)
 
 
 asyncio.run(main())
