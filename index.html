@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e2392c">
+<meta name="theme-color" content="#221e1b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -515,7 +515,7 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 
 </div>
 <style>
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#3b322a 0,#221e1b 55%,#141211 100%);color:#fff;overflow:hidden;clip-path:circle(150% at 50% 45%);animation:spOut 0.88s cubic-bezier(.7,0,.3,1) 3.9s forwards}
+#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#3b322a 0,#221e1b 55%,#141211 100%);color:#fff;overflow:hidden;animation:spOut .7s ease 3.9s forwards}
 .sp-glow{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(242,179,61,.28),rgba(242,179,61,.06) 45%,transparent 68%);animation:spGlow 3.52s ease-out both}
 .sp-stage{position:relative;display:flex;flex-direction:column;align-items:center}
 .sp-cart{width:200px;height:165px;stroke:#fff;stroke-width:6.5;filter:drop-shadow(0 0 10px rgba(255,255,255,.25));animation:spRoll 3.36s cubic-bezier(.3,.8,.3,1) both}
@@ -542,7 +542,7 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 @keyframes spFade{to{opacity:1}}
 @keyframes spGlow{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes spSpark{0%{opacity:0;transform:translate(0,0) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1)}}
-@keyframes spOut{to{clip-path:circle(0% at 50% 45%)}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
 
 .sp-cart{overflow:visible}
 .sp-cart .d1{stroke-dasharray:700;stroke-dashoffset:700}.sp-cart .d2{stroke-dasharray:1000;stroke-dashoffset:1000}
