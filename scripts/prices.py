@@ -36,8 +36,11 @@ def area_key(a):
     return re.sub(r"\s+", " ", a)[:60]
 
 
+FINALS = str.maketrans("ךםןףץ", "כמנפצ")
+
+
 def norm(s):
-    s = str(s or "")
+    s = str(s or "").translate(FINALS)
     s = re.sub(r"[\"'׳״`\-–_,.()]", " ", s)
     s = s.replace("קריית", "קרית").replace("קרייה", "קריה")
     return re.sub(r"\s+", " ", s).strip()
@@ -116,7 +119,8 @@ def pick_store(stores, area):
     for group in (exact, loose):
         if group:
             # prefer a regular branch over express / online
-            group.sort(key=lambda s: (bool(re.search(r"אקספרס|express|online|אונליין|דיל", s["name"], re.I)), s["name"]))
+            group = [s for s in group if not re.match(r"\s*be\b", s["name"], re.I) and "פארם" not in s["name"]] or group
+            group.sort(key=lambda s: (bool(re.search(r"אקספרס|express|online|אונליין|דיל|גוד", s["name"], re.I)), s["name"]))
             return group[0]
     return None
 
@@ -149,7 +153,7 @@ async def products_of(chain, store):
     return prods
 
 
-async def promos_of(chain, store, products):
+async def promos_of(chain, store, products, wanted=()):
     folder = await fetch(chain, ["PROMO_FULL_FILE"], store_id=int(store["id"]))
     out = []
     for f in xml_files(folder):
@@ -167,38 +171,51 @@ async def promos_of(chain, store, products):
                         "until": (k.get("promotionenddate") or "")[:10]})
         if out:
             break
+    stems = [[stem(w) for w in norm(n).split() if w not in STOP] for n in wanted]
+    hit = lambda d: any(ws and all(w in norm(d["n"]) for w in ws) for ws in stems)
+    for d in out:
+        d["hit"] = hit(d)
+    out.sort(key=lambda d: not d["hit"])
+    for d in out:
+        d.pop("hit", None)
     return out
 
 
-STOP = {"של", "עם", "ללא", "בטעם"}
+STOP = {"של", "עם", "ללא", "בטעם", "טרי", "טריים", "טריות"}
 
 
 def stem(w):
-    for suf in ("ים", "ות"):
+    for suf in ("ים", "ות", "ה", "ת"):
         if len(w) > 3 and w.endswith(suf):
-            return w[:-2]
+            return w[:-len(suf)]
     return w
 
 
 def match(name, prods, weighed_hint):
+    """Typical price of the product the list item most likely means."""
     words = [stem(w) for w in norm(name).split() if w not in STOP]
     if not words:
         return None
-    best = None
+    cands = []
     for p in prods.values():
         pn = norm(p["n"])
         if not all(w in pn for w in words):
             continue
-        starts = pn.startswith(words[0])
-        # weighed items: compare per kg; packaged: unit price
-        if weighed_hint and not p["w"]:
+        first = pn.split()[0] if pn.split() else ""
+        if not first.startswith(words[0]):
+            continue  # "milk chocolate" is not milk
+        if p["p"] > 150:
             continue
-        score = (0 if starts else 1, len(pn), p["p"])
-        if best is None or score < best[0]:
-            best = (score, p)
-    if best is None and weighed_hint:
-        return match(name, prods, False)
-    return best[1] if best else None
+        cands.append((len(pn), p))
+    if weighed_hint:
+        w = [c for c in cands if c[1]["w"]]
+        cands = w or cands
+    if not cands:
+        return None
+    cands.sort(key=lambda c: c[0])
+    short = [c[1] for c in cands if c[0] <= cands[0][0] + 8][:9]
+    short.sort(key=lambda p: p["p"])
+    return short[len(short) // 2]
 
 
 # ---------- main ----------
@@ -250,7 +267,7 @@ async def main():
             if not prods:
                 continue
             cols.append((heb, st, prods))
-            for d in (await promos_of(chain, st, prods))[:40]:
+            for d in (await promos_of(chain, st, prods, a["items"].keys()))[:40]:
                 d.update(store=heb, branch=st["name"])
                 deals.append(d)
         if not cols:
@@ -262,6 +279,8 @@ async def main():
             for _, _, prods in cols:
                 m = match(n, prods, u == "kg")
                 pr.append(round(m["p"], 2) if m else None)
+                if DRY:
+                    log(f"    {n} -> {m['n'] if m else '-'} {m['p'] if m else ''}")
                 if m and m["w"]:
                     unit = "לק״ג"
             if any(p is not None for p in pr):
