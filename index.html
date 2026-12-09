@@ -200,6 +200,18 @@ h1 .ren{border:0;background:rgba(255,255,255,.18);border-radius:10px;font-size:1
 .obskip{position:absolute;top:14px;inset-inline-start:16px}
 .dots{display:flex;gap:6px;justify-content:center;margin-bottom:16px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--red);width:22px;border-radius:6px}
 .obb{display:flex;justify-content:space-between;gap:10px;align-items:center}.obb .gbtn{font-size:16px;min-height:48px;padding:10px 22px}
+.menub{position:absolute;top:max(16px,env(safe-area-inset-top));inset-inline-end:16px;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center;z-index:2}
+.scrim{position:fixed;inset:0;background:rgba(20,16,10,.45);z-index:40}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(320px,86vw);background:var(--bg);z-index:41;padding:max(22px,env(safe-area-inset-top)) 16px 20px;box-shadow:-10px 0 30px rgba(0,0,0,.25);overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.drawer[hidden],.scrim[hidden]{display:none}
+.crow{display:flex;align-items:center;gap:6px;border-radius:14px;background:var(--card);padding:2px 4px 2px 2px}
+.crow.on{background:var(--red)}.crow.on .cgo,.crow.on .cact{color:#fff}
+.cgo{flex:1;display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:12px 10px;min-height:48px;font-size:16px;text-align:start}
+.cgo .emo{font-size:22px}.cgo .cn{flex:1}.cgo .cc{font-weight:700;font-variant-numeric:tabular-nums}
+.crow.on .cgo{font-weight:700}
+.cact{border:0;background:transparent;min-width:40px;min-height:40px;font-size:15px;border-radius:10px}
+.addc{margin-top:4px;min-height:46px;border:2px dashed var(--red);border-radius:14px;background:transparent;color:var(--red);font-weight:700}
+.drawer .xform{margin-top:6px}.drawer .xform select{flex:none;min-width:0;width:64px;font-family:"Noto Color Emoji",sans-serif}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
 #login[hidden]{display:none}
 .lbox{max-width:380px;text-align:center}
@@ -280,7 +292,7 @@ header{padding-top:max(22px,env(safe-area-inset-top))}
 <path d="M27 20q5 3 10 0" stroke="#7d1622" stroke-width="2" fill="none"/>
 </symbol>
 </defs></svg>
-<header><div class="fun emo" aria-hidden="true">🍅🥕🍋🥦🍇</div><div class="hin">
+<header><button class="menub" id="menuBtn" type="button" aria-label="העגלות שלנו" aria-expanded="false" aria-controls="drawer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="fun emo" aria-hidden="true">🍅🥕🍋🥦🍇</div><div class="hin">
   <div>
     <h1><span id="h1t">רשימת הקניות של המשפחה</span> <button class="ren" id="renameBtn" type="button" aria-label="שינוי שם הרשימה">✏️</button></h1>
     <form class="areaf" id="nameF" hidden><input id="nameIn" maxlength="40" aria-label="שם הרשימה" placeholder="למשל: הקניות של משפחת כהן"><button type="submit">שמירה</button></form>
@@ -292,6 +304,14 @@ header{padding-top:max(22px,env(safe-area-inset-top))}
     <div class="sync" id="sync">מתחבר…</div></div>
 </div></header>
 
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="העגלות שלנו" hidden>
+  <div class="panhead"><h2>העגלות שלנו</h2><button class="ghost" id="drawerX" type="button" aria-label="סגירה">✕</button></div>
+  <div id="cartsL"></div>
+  <button class="addc" id="addCartBtn" type="button">+ עגלה חדשה</button>
+  <form class="xform" id="newCartF" hidden><input id="ncN" maxlength="30" placeholder="למשל: שבת, סופר־פארם" aria-label="שם העגלה"><select id="ncE" aria-label="סמל"><option>🧺</option><option>🕯️</option><option>💊</option><option>🎂</option><option>🏕️</option><option>🍷</option><option>🧽</option><option>👶</option><option>🐶</option></select><button class="addbtn" id="ncGo" type="submit">יצירת עגלה</button></form>
+  <p class="note">כל העגלות משותפות לכל המשפחה.</p>
+</aside>
 <div id="onb" role="dialog" aria-modal="true" aria-labelledby="obH" hidden><div class="obox"><button class="rm obskip" id="obSkip" type="button">דילוג</button><span class="emo" id="obE"></span><h2 id="obH"></h2><p id="obP"></p><div class="dots" id="obDots"></div><div class="obb"><button class="ghost" id="obBack" type="button">הקודם</button><button class="gbtn" id="obNext" type="button">הבא</button></div></div></div>
 <div id="login" hidden><div class="lbox"><span class="emo">🛒</span><h2>רשימת הקניות של המשפחה</h2>
 <p id="lmsg">מתחברים פעם אחת, וכל המשפחה רואה את אותה רשימה ומי הוסיף מה.</p>
@@ -442,7 +462,7 @@ function render(){
   setTimeout(fillNames,0);
   const all=Object.values(items);
   const done=all.filter(i=>i.d).length;
-  $('sum').textContent=all.length?`${all.length} מוצרים ברשימה · ${done} כבר בעגלה`:'הרשימה ריקה';
+  const cpre=cartList().length>1?cartName()+' · ':'';$('sum').textContent=cpre+(all.length?`${all.length} מוצרים · ${done} כבר בעגלה`:'הרשימה ריקה');if(!$('drawer').hidden)renderDrawer();
   $('prog').style.width=all.length?(done/all.length*100)+'%':'0';
   $('tCount').textContent=all.length?`(${all.length-done})`:'';
   $('clearDone').hidden=!done;$('clearAll').hidden=!all.length;
@@ -1031,6 +1051,70 @@ $('obSkip').addEventListener('click',closeGuide);
 $('helpBtn').addEventListener('click',openGuide);
 function maybeGuide(){if(!localStorage.getItem('shoplist.onboarded')&&$('login').hidden)openGuide()}
 
+/* ===== Round 4: several carts, chosen from a side menu ===== */
+let curCart=localStorage.getItem('shoplist.cart')||'main',docMain=null,delArm='';
+function cartList(){
+  const C=extra.carts||{};
+  return [{id:'main',n:(typeof extra.mainName==='string'&&extra.mainName)||'הרשימה הראשית',e:'🛒'}]
+    .concat(Object.entries(C).filter(([k,v])=>v&&v.n).sort((a,b)=>(+a[1].t||0)-(+b[1].t||0)).map(([k,v])=>({id:k,n:String(v.n),e:v.e||'🧺'})));
+}
+function rawCart(cid){
+  if(cid==='main'){if(docMain)return docMain;try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return{}}}
+  return ((extra.carts||{})[cid]||{}).items||{};
+}
+function loadCart(cid){const r=rawCart(cid),o={};Object.keys(r).forEach(id=>{const it=r[id];if(it&&it.n)o[id]=clean({...it,id})});return o}
+function countOf(cid){const src=cid===curCart?items:rawCart(cid);return Object.values(src).filter(i=>i&&i.n&&!i.d).length}
+persistLocal=function(){
+  try{
+    if(curCart==='main')localStorage.setItem(KEY,JSON.stringify(items));
+    else{if(!extra.carts)extra.carts={};if(!extra.carts[curCart])extra.carts[curCart]={n:'עגלה',t:Date.now()};extra.carts[curCart].items=items;localStorage.setItem(XKEY,JSON.stringify(extra))}
+  }catch(e){}
+};
+function cartName(){const c=cartList().find(x=>x.id===curCart);return c?c.n:''}
+function switchCart(cid){
+  if(cid===curCart){closeDrawer();return}
+  for(const [id,t] of pend){clearTimeout(t);flush(id)}pend.clear();
+  persistLocal();
+  curCart=cartList().some(c=>c.id===cid)?cid:'main';
+  try{localStorage.setItem('shoplist.cart',curCart)}catch(e){}
+  items=loadCart(curCart);lastUndo=null;render();closeDrawer();toast(`עברתם לעגלה "${cartName()}"`);
+}
+function renderDrawer(){
+  const cs=cartList();
+  $('cartsL').innerHTML=cs.map(c=>`<div class="crow${c.id===curCart?' on':''}"><button class="cgo" data-cart="${esc(c.id)}"><span class="emo">${esc(c.e)}</span><span class="cn">${esc(c.n)}</span><span class="cc">${countOf(c.id)}</span></button>${c.id===curCart?`<button class="cact" data-cren="${esc(c.id)}" aria-label="שינוי שם: ${esc(c.n)}">✏️</button>${c.id!=='main'?`<button class="cact" data-cdel="${esc(c.id)}" aria-label="מחיקת ${esc(c.n)}">${delArm===c.id?'בטוח?':'🗑️'}</button>`:''}`:''}</div>`).join('');
+}
+function openDrawer(){delArm='';renderDrawer();$('drawer').hidden=false;$('scrim').hidden=false;$('menuBtn').setAttribute('aria-expanded','true');setTimeout(()=>{const a=$('cartsL').querySelector('.on .cgo');if(a)a.focus()},50)}
+function closeDrawer(){$('drawer').hidden=true;$('scrim').hidden=true;$('newCartF').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}
+$('menuBtn').addEventListener('click',openDrawer);
+$('scrim').addEventListener('click',closeDrawer);
+$('drawerX').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drawer').hidden)closeDrawer()});
+$('cartsL').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cart)switchCart(b.dataset.cart);
+  else if(b.dataset.cren){
+    const cid=b.dataset.cren;const cur=cartList().find(c=>c.id===cid);
+    $('newCartF').hidden=false;$('newCartF').dataset.ren=cid;$('ncN').value=cur?cur.n:'';$('ncE').value=cur?cur.e:'🧺';$('ncGo').textContent='שמירת השם';$('ncN').focus();
+  }else if(b.dataset.cdel){
+    const cid=b.dataset.cdel;
+    if(delArm!==cid){delArm=cid;renderDrawer();return}
+    delArm='';const n=cartList().find(c=>c.id===cid)?.n||'';
+    if(curCart===cid){for(const [id,t] of pend){clearTimeout(t)}pend.clear();curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(er){}items=loadCart('main')}
+    setExtra(['carts',cid],undefined);render();renderDrawer();lastUndo=null;toast(`העגלה "${n}" נמחקה`);
+  }
+});
+$('addCartBtn').addEventListener('click',()=>{const f=$('newCartF');f.hidden=!f.hidden;delete f.dataset.ren;$('ncN').value='';$('ncE').value='🧺';$('ncGo').textContent='יצירת עגלה';if(!f.hidden)$('ncN').focus()});
+$('newCartF').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('ncN').value.trim().slice(0,30);if(!n)return;const em=$('ncE').value;
+  const ren=$('newCartF').dataset.ren;
+  if(ren){if(ren==='main')setExtra(['mainName'],n);else{setExtra(['carts',ren,'n'],n);setExtra(['carts',ren,'e'],em)}delete $('newCartF').dataset.ren;$('newCartF').hidden=true;render();renderDrawer();return}
+  if(Object.keys(extra.carts||{}).length>=12){lastUndo=null;toast('אפשר עד 12 עגלות');return}
+  const cid='k'+Date.now().toString(36);
+  setExtra(['carts',cid],{n,e:em,t:Date.now(),items:{}});
+  $('newCartF').hidden=true;switchCart(cid);
+});
+
+if(curCart!=='main')items=loadCart(curCart);
 /* display size, remembered on this device */
 const SIZES=[['normal','רגיל'],['compact','קטן'],['big','גדול']];
 function applySize(v){if(!SIZES.some(x=>x[0]===v))v='normal';document.body.dataset.size=v;$('sizeBtn').textContent='🔍 '+SIZES.find(x=>x[0]===v)[1];try{localStorage.setItem('shoplist.size',v)}catch(e){}}
@@ -1122,20 +1206,22 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       const v=d.data()||{};
       famNames=v.names||{};famAreas=v.areas||{};
       if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)F.updateDoc(ref,{['names.'+me]:name}).catch(()=>{})}
-      const src=v.items||{},next={};
+      docMain=v.items||{};
+      if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}
+      const src=curCart==='main'?docMain:(((v.carts||{})[curCart]||{}).items||{}),next={};
       Object.keys(src).forEach(id=>{const it=src[id];if(it&&it.n)next[id]=clean({...it,id})});
       for(const id of pend.keys()){if(items[id])next[id]=items[id];else delete next[id]}
       const fresh1=!d.metadata.fromCache&&!d.metadata.hasPendingWrites;
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
       items=next;persistLocal();
-      extra={title:typeof v.title==='string'?v.title:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
+      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
       showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;
       col={doc:id=>({
-        set:val=>F.updateDoc(ref,new F.FieldPath('items',id),val),
-        delete:()=>F.updateDoc(ref,new F.FieldPath('items',id),F.deleteField())})};
+        set:val=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
+        delete:()=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
       const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';showArea();
       setSync(d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
