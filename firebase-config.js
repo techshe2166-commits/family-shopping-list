@@ -1,0 +1,9 @@
+// הגדרות Firebase של האפליקציה (מותר שיהיו ציבוריות; ההגנה היא בכללי ההרשאות).
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCOmGbuw6p57L_Lr8mIQYa2H_PIwXxd3sA",
+  authDomain: "family-shopping-list-79c31.firebaseapp.com",
+  projectId: "family-shopping-list-79c31",
+  storageBucket: "family-shopping-list-79c31.firebasestorage.app",
+  messagingSenderId: "125025201843",
+  appId: "1:125025201843:web:01e1b8db60f7d489aa0ac6"
+};

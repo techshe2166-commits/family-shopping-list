@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e2392c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="קניות">
+<title>רשימת קניות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Varela+Round&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and quick to use in a supermarket aisle
+   IDEA the produce stall: each item sits in its own coloured crate with its picture large
+   PICTURE the list itself, grouped by aisle, every item with a big fruit/veg picture
+   COLOUR tomato red header field, leaf green for "in the cart", lemon yellow accent; white ground
+   TYPE Rubik 800 for titles + Rubik for text; Noto Color Emoji for the pictures
+   LAYOUT laptop: list (right) beside the catalog (left). phone: list or catalog, switched by a bottom bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff9f2,#15130f);--ink:light-dark(#1d1f1b,#eef1ea);--mut:light-dark(#686d63,#a6ad9f);--line:light-dark(#e7e9e3,#2b3229);--card:light-dark(#ffffff,#211e19);--soft:light-dark(#fff0e0,#2a251d);--cc:#e2392c;--red:light-dark(#e2392c,#a52a20);--green:light-dark(#2f8f3a,#4cb257);--yel:#ffc928}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.emo{font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif;line-height:1}
+header{background:var(--red);color:#fff;padding:22px max(4vw,16px) 24px;border-radius:0 0 32px 32px;position:relative;overflow:hidden}
+.fun{max-width:1240px;margin:0 auto 8px;font-size:26px;letter-spacing:6px;white-space:nowrap;overflow:hidden}
+.hin{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;gap:10px 24px;justify-content:space-between}
+h1{font-family:'Varela Round',Rubik,sans-serif;font-weight:400;font-size:clamp(32px,6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sum{font-size:16px;opacity:.95;margin-top:6px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden;width:min(320px,100%);margin-top:10px}
+.bar i{display:block;height:100%;background:var(--yel);border-radius:6px;transition:width .3s}
+.sync{font-size:13px;opacity:.9}
+.area{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.areabtn{border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:7px 12px;min-height:40px;font-size:14px;font-weight:700}
+.areaf{display:flex;gap:6px;flex-wrap:wrap}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap}
+.pricebtn{border:0;background:var(--yel);color:#222;border-radius:10px;padding:7px 14px;min-height:40px;font-size:15px;font-weight:800}
+#pricePane{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+#pricePane[hidden]{display:none}
+.pz{margin-top:14px}.pz h3{margin:0 0 4px;font-size:19px}.pz .meta{color:var(--mut);font-size:13px;margin-bottom:8px}
+.ptw{overflow-x:auto}.pt{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
+.pt th,.pt td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;white-space:nowrap}
+.pt td.n{font-variant-numeric:tabular-nums}.pt tr.tot td{font-weight:800;border-top:2px solid var(--ink,#222)}
+.pt .best{background:light-dark(#e6f4e4,#24401f);font-weight:800}.win{display:inline-block;margin:4px 0 8px;background:light-dark(#e6f4e4,#24401f);border-radius:10px;padding:6px 10px;font-weight:700}
+.areaf[hidden]{display:none}
+.areaf input{height:40px;border-radius:10px;border:0;padding:0 10px;font-size:16px;width:min(220px,60vw)}
+.areaf button{height:40px;border:0;border-radius:10px;background:var(--yel);color:#222;font-weight:700;padding:0 14px}
+main{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+h2{font-family:'Varela Round',Rubik,sans-serif;font-size:25px;font-weight:400;margin:0 0 12px;letter-spacing:-.01em}
+.panhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.panhead h2{margin:0}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px}
+.ghost:hover{border-color:var(--mut)}
+.grp{margin-top:16px}
+.grp{background:color-mix(in srgb,var(--cc) 13%,var(--bg));border-radius:26px;padding:12px 12px 4px}
+.gh{display:inline-flex;align-items:center;gap:8px;font-family:'Varela Round',Rubik,sans-serif;font-weight:400;font-size:17px;color:#fff;background:var(--cc);border-radius:999px;padding:5px 14px 5px 16px;margin:0 0 10px}
+.gh .emo{font-size:20px}
+.gh .cnt{background:rgba(255,255,255,.28);border-radius:999px;padding:0 8px;font-size:14px;font-family:Rubik,sans-serif}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto 44px;align-items:center;gap:12px;padding:8px;border:0;border-radius:20px;background:var(--card);margin-bottom:8px;box-shadow:0 2px 0 color-mix(in srgb,var(--cc) 25%,transparent);transition:opacity .2s}
+.pic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:40px;border:0;padding:0;overflow:hidden;position:relative}
+.pic img,.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.nm{font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.nm small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.by:empty{display:none}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.qty button{width:36px;height:40px;border:0;background:transparent;font-size:20px;line-height:1}
+.qty button:hover{background:var(--soft)}
+.qty span{min-width:24px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
+.chk{width:44px;height:44px;border-radius:50%;border:2.5px solid color-mix(in srgb,var(--cc) 55%,transparent);background:transparent;display:grid;place-items:center;font-size:20px;color:#fff}
+.chk:hover{border-color:var(--cc)}
+.row.done{opacity:.55}
+.row.done .nm{text-decoration:line-through}
+.row.done .chk{background:var(--cc);border-color:var(--cc)}
+.rm{display:inline-block;border:0;background:transparent;color:var(--mut);font-size:13px;padding:2px 0;margin-top:2px;text-decoration:underline;text-underline-offset:2px}
+.empty{border:2px dashed var(--line);border-radius:18px;padding:28px 18px;text-align:center;color:var(--mut)}
+.empty .emo{font-size:64px;display:block;margin-bottom:8px}
+.cat{position:sticky;top:12px}
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);font-size:16px}
+.search input:focus,.search select:focus{outline:2px solid var(--yel);border-color:var(--yel)}
+.addbtn{height:48px;border:0;border-radius:12px;background:var(--green);color:#fff;font-weight:700;padding:0 16px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:2px solid transparent;background:color-mix(in srgb,var(--cc) 14%,var(--bg));border-radius:999px;padding:6px 12px 6px 14px;min-height:42px;font-size:15px;white-space:nowrap}
+.chip .emo{font-size:20px}
+.chip[aria-pressed=true]{background:var(--cc);color:#fff;border-color:var(--cc);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:12px}
+.tile{position:relative;border:2px solid transparent;border-radius:22px;background:var(--card);box-shadow:0 2px 0 color-mix(in srgb,var(--cc) 22%,transparent);padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-height:112px}
+.tile:hover{border-color:color-mix(in srgb,var(--cc) 45%,transparent)}
+.ph{width:72px;height:72px;border-radius:20px;overflow:hidden;display:grid;place-items:center;font-size:46px}
+.ph .emo{display:block}
+.art{width:84%;height:84%;display:block}
+.cat.edit .tile{border-style:dashed;color:var(--ink);text-decoration:none}
+.gl{font-size:12px;color:var(--mut)}
+.links{display:flex;gap:14px;flex-wrap:wrap}
+a.rm{color:var(--mut)}
+a.pic{text-decoration:none}
+.ghost[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile b{font-weight:500;font-size:14px;line-height:1.2}
+.tile .bd{position:absolute;top:6px;left:6px;background:var(--cc);color:#fff;border-radius:999px;min-width:24px;height:24px;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.tile.in{border-color:var(--cc)}
+.tile:active{transform:scale(.96)}
+.custom{display:none;margin-top:10px;padding:12px;border-radius:14px;background:var(--soft);gap:8px;flex-wrap:wrap;align-items:center}
+.custom.on{display:flex}
+.custom select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+.tabs{display:none}
+.toast{position:fixed;inset-inline:0;bottom:96px;margin:auto;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1;pointer-events:auto}
+.toast button{border:0;background:var(--yel);color:#1d1f1b;border-radius:8px;padding:6px 12px;font-weight:700}
+button:focus-visible,.tile:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media(min-width:900px){body{padding-bottom:0}.toast{bottom:24px}}
+@media(max-width:899px){
+main{grid-template-columns:minmax(0,1fr)}
+.cat{position:static}
+body[data-view=list] #catPane{display:none}
+body[data-view=cat] #listPane{display:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));gap:8px;z-index:10}
+.tabs button{height:52px;border-radius:999px;border:0;background:var(--soft);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+}
+@media(max-width:420px){.row{grid-template-columns:56px minmax(0,1fr) auto 44px;gap:8px}.pic{width:56px;height:56px;font-size:34px}.qty button{width:32px}}
+.tools{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:thin}
+.tools .ghost{flex:none;border-radius:999px}
+#sheet{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
+.xrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.xrow>div{flex:1}.xrow small{display:block;color:var(--mut);font-size:13px}
+.xrow.hot{background:light-dark(#fff6d6,#3a3112);border-radius:12px;padding-inline:10px}
+.tag{background:var(--yel);color:#222;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.xform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.xform label{width:100%;font-size:14px;color:var(--mut)}
+.xform input,.xform select{flex:1;min-width:160px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.xform .addbtn{height:46px}.addbtn:disabled{opacity:.5}
+.aisle{list-style:none;padding:0;margin:8px 0}
+.aisle li{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--cc) 13%,var(--bg));border-radius:16px;padding:6px 10px;margin-bottom:6px}
+.aisle li b{flex:1;font-weight:500}.aisle .emo{font-size:22px}.aisle .ghost{min-width:44px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpis div{background:var(--soft);border-radius:16px;padding:12px}.kpis b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.kpis small{color:var(--mut)}
+.xh{font-size:17px;margin:20px 0 8px}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;height:170px;align-items:end}
+.bcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bcol i{display:block;width:70%;max-width:44px;min-height:2px;background:var(--red);border-radius:8px 8px 3px 3px}
+.bv{font-size:12px;font-variant-numeric:tabular-nums;color:var(--mut)}.bl{font-size:13px}
+.scan video{width:100%;max-height:50vh;border-radius:16px;background:#000;object-fit:cover}
+.ibtn{width:48px;height:48px;flex:none;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:22px;display:grid;place-items:center;padding:0}
+.ibtn.on{background:var(--red);border-color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+.warn{display:inline-block;background:light-dark(#ffe1dc,#4a1f1a);color:light-dark(#a3241a,#ffb4a8);border-radius:999px;font-size:12px;font-weight:700;padding:0 8px;margin-inline-start:6px;vertical-align:middle}
+.budget{background:var(--card);border-radius:18px;padding:10px 14px;margin-bottom:12px;border:1px solid var(--line)}
+.bbar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:6px}.bbar i{display:block;height:100%;background:var(--bc);border-radius:6px}
+.outbox{background:light-dark(#f3ecff,#2a2238);border-radius:22px;padding:12px 14px;margin-bottom:12px}
+.outbox small{color:var(--mut);margin-inline-start:8px;font-size:13px}
+.outs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.outc{display:inline-flex;align-items:center;background:var(--card);border-radius:999px;box-shadow:0 2px 0 color-mix(in srgb,var(--cc) 30%,transparent)}
+.outadd{border:0;background:transparent;padding:6px 6px 6px 12px;min-height:42px;font-size:15px}.outadd small{margin:0;font-size:12px}
+.outx{border:0;background:transparent;color:var(--mut);width:36px;min-height:42px}
+.dchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.xform textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;resize:vertical}
+label.xrow{cursor:pointer}label.xrow input{width:22px;height:22px;flex:none;accent-color:var(--green)}
+.split{background:light-dark(#fff6d6,#3a3112);border-radius:14px;padding:10px 12px;margin:6px 0 10px}.split small{color:var(--mut)}
+.new{display:inline-block;background:var(--yel);color:#222;border-radius:999px;font-size:12px;font-weight:700;padding:0 8px;margin-inline-start:6px;vertical-align:middle}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
+#login[hidden]{display:none}
+.lbox{max-width:380px;text-align:center}
+.lbox .emo{font-size:72px;display:block;margin-bottom:10px}
+.lbox h2{font-size:30px}
+.lbox p{color:var(--mut);margin:0 0 20px}
+.gbtn{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:18px;padding:14px 26px;min-height:56px}
+.lerr{color:var(--red);min-height:24px;margin-top:12px}
+header{padding-top:max(22px,env(safe-area-inset-top))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-view="list">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="g-lk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f6f4e8"/><stop offset=".55" stop-color="#eef0d6"/><stop offset="1" stop-color="#a9cf6e"/></linearGradient>
+<radialGradient id="g-ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<symbol id="s-lk" viewBox="0 0 64 64"><g transform="rotate(-32 32 32)">
+<path d="M28 60l-3 3.5M31 61l-1 3.5M34 61l1 3.5M36.5 60l3 3" stroke="#c4b48a" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M27 60V28q0-4 2-6h6q2 2 2 6v32q-5 2.5-10 0z" fill="url(#g-lk)"/>
+<path d="M33.5 24h1.5q2 2 2 6v30q-1.5.8-3.5 1z" fill="#000" opacity=".06"/>
+<path d="M29 24Q22 13 16 2q9 6 16 21z" fill="#3d7a2b"/>
+<path d="M31 24q-1-12 2-23 4 11 2.5 23z" fill="#56a03a"/>
+<path d="M34.5 25Q40 13 48 4q-3 11-11 23z" fill="#2c6420"/>
+<path d="M30 24q4-9 9-12-3 5-5 13z" fill="#4a8f33"/>
+</g></symbol>
+<symbol id="s-zu" viewBox="0 0 64 64"><g transform="rotate(-32 32 32)">
+<rect x="8" y="23" width="46" height="18" rx="9" fill="#2e6a2a"/>
+<path d="M13 28.5h36M12 34h38M14 38.5h32" stroke="#69a24f" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+<rect x="8" y="23" width="46" height="18" rx="9" fill="url(#g-ball)"/>
+<path d="M53 29.5h6a2 2 0 0 1 0 5h-6z" fill="#9aa04f"/>
+<ellipse cx="9.5" cy="32" rx="2.5" ry="4.5" fill="#d8cf78"/>
+</g></symbol>
+<symbol id="s-bt" viewBox="0 0 64 64">
+<path d="M30 25Q25 15 17 9M32 25V7M34 25q5-10 13-16" stroke="#a3244e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<ellipse cx="17" cy="9" rx="5.5" ry="8.5" transform="rotate(-40 17 9)" fill="#3f8a32"/>
+<ellipse cx="32" cy="6" rx="5" ry="7.5" fill="#4f9c3a"/>
+<ellipse cx="47" cy="9" rx="5.5" ry="8.5" transform="rotate(40 47 9)" fill="#367a2b"/>
+<path d="M32 52q1 6 2 10" stroke="#7a1d3d" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="32" cy="39" r="15" fill="#8a1c47"/><circle cx="32" cy="39" r="15" fill="url(#g-ball)"/>
+</symbol>
+<symbol id="s-cf" viewBox="0 0 64 64">
+<path d="M5 34q6 26 27 27 21-1 27-27-10 14-27 14T5 34z" fill="#4d8f3a"/>
+<path d="M5 34q8 2 14 12-9 0-14-12zM59 34q-8 2-14 12 9 0 14-12z" fill="#3a7a2c"/>
+<g fill="#f4efdc" stroke="#d8ccaa" stroke-width="1.2">
+<circle cx="20" cy="36" r="9"/><circle cx="44" cy="36" r="9"/><circle cx="32" cy="27" r="10"/><circle cx="24" cy="25" r="7"/><circle cx="40" cy="25" r="7"/><circle cx="26" cy="42" r="8"/><circle cx="38" cy="42" r="8"/><circle cx="32" cy="36" r="8"/></g>
+</symbol>
+<symbol id="s-cb" viewBox="0 0 64 64">
+<circle cx="32" cy="34" r="25" fill="#93c463"/>
+<path d="M32 10q-9 22 0 48M32 22q-14 6-18 22M32 22q14 6 18 22" fill="none" stroke="#d3ebb0" stroke-width="2" stroke-linecap="round"/>
+<path d="M8 30q8-16 28-20-14 10-16 44-12-8-12-24z" fill="#6ea64a"/>
+<path d="M56 30q-6-14-22-19 12 11 12 42 10-8 10-23z" fill="#7cb354"/>
+<circle cx="32" cy="34" r="25" fill="url(#g-ball)"/>
+</symbol>
+<symbol id="s-rd" viewBox="0 0 64 64">
+<path d="M30 28Q26 17 19 10M32 28V8M34 28q4-11 11-18" stroke="#5f9b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<ellipse cx="19" cy="10" rx="5" ry="8" transform="rotate(-40 19 10)" fill="#3f8a32"/>
+<ellipse cx="32" cy="7" rx="4.5" ry="7" fill="#4f9c3a"/>
+<ellipse cx="45" cy="10" rx="5" ry="8" transform="rotate(40 45 10)" fill="#367a2b"/>
+<path d="M27 49q4 13 6 13 2-2 4-13z" fill="#f5ecee"/>
+<circle cx="32" cy="40" r="13" fill="#df2f4c"/><circle cx="32" cy="40" r="13" fill="url(#g-ball)"/>
+</symbol>
+<symbol id="s-cl" viewBox="0 0 64 64">
+<path d="M22 61l3-40h6l-1 40z" fill="#a9d47c"/><path d="M29 61l2-42h6l-1 42z" fill="#8ec060"/><path d="M36 61l2-38h6l-2 38z" fill="#b9de90"/>
+<path d="M25 58l1.6-34M33 58l1.4-36M40 58l1.6-32" stroke="#e1f3c8" stroke-width="1.2" opacity=".8"/>
+<g fill="#4d9a38"><circle cx="24" cy="18" r="6"/><circle cx="33" cy="13" r="7"/><circle cx="42" cy="19" r="6"/><circle cx="28" cy="8" r="5"/><circle cx="38" cy="7" r="5"/></g>
+<g fill="#3c8530"><circle cx="20" cy="12" r="4"/><circle cx="45" cy="12" r="4"/></g>
+</symbol>
+<symbol id="s-go" viewBox="0 0 64 64">
+<path d="M22 50L14 4M30 50L30 2M38 50L48 5" stroke="#3f8f2e" stroke-width="5" stroke-linecap="round"/>
+<path d="M26 50L22 10M34 50L39 8" stroke="#5aa83f" stroke-width="4" stroke-linecap="round"/>
+<g fill="#f5f2e6" stroke="#ddd5bb" stroke-width="1"><rect x="19" y="44" width="7" height="14" rx="3.5"/><rect x="27" y="44" width="7" height="15" rx="3.5"/><rect x="35" y="44" width="7" height="14" rx="3.5"/></g>
+<path d="M21 58l-2 4M30 59v4M39 58l2 4" stroke="#cbbf98" stroke-width="1.2" stroke-linecap="round"/>
+</symbol>
+<symbol id="s-pg" viewBox="0 0 64 64">
+<path d="M25 20l2-10 4 6 1-8 2 8 4-6 1 10z" fill="#9e1f2c"/>
+<circle cx="32" cy="38" r="21" fill="#c62b3a"/><circle cx="32" cy="38" r="21" fill="url(#g-ball)"/>
+<path d="M27 20q5 3 10 0" stroke="#7d1622" stroke-width="2" fill="none"/>
+</symbol>
+</defs></svg>
+<header><div class="fun emo" aria-hidden="true">🍅🥕🍋🥦🍇</div><div class="hin">
+  <div>
+    <h1>רשימת הקניות של המשפחה</h1>
+    <div class="sum" id="sum">טוען את הרשימה…</div>
+    <div class="bar"><i id="prog" style="width:0"></i></div>
+  </div>
+  <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
+    <form class="areaf" id="areaF" hidden><input id="areaIn" maxlength="60" placeholder="עיר או שכונה, למשל: חולון" aria-label="האזור שלי"><button type="submit">שמירה</button></form>
+    <div class="sync" id="sync">מתחבר…</div></div>
+</div></header>
+
+<div id="login" hidden><div class="lbox"><span class="emo">🛒</span><h2>רשימת הקניות של המשפחה</h2>
+<p id="lmsg">מתחברים פעם אחת, וכל המשפחה רואה את אותה רשימה ומי הוסיף מה.</p>
+<button class="gbtn" id="loginBtn" type="button">התחברות עם גוגל</button><div class="lerr" id="lerr" role="alert"></div><p class="note">כל משפחה מקבלת רשימה נפרדת משלה. <a href="privacy.html">מדיניות פרטיות</a></p></div></div>
+<main>
+  <section id="pricePane" aria-labelledby="ph2" hidden>
+    <div class="panhead"><h2 id="ph2">השוואת מחירים בין סופרים</h2><button class="ghost" id="priceClose" type="button">סגירה</button></div>
+    <div id="prices"><p class="note">טוען…</p></div>
+  </section>
+  <section id="sheet" aria-labelledby="sheetH" hidden>
+    <div class="panhead"><h2 id="sheetH"></h2><button class="ghost" id="sheetClose" type="button">סגירה</button></div>
+    <div id="sheetBody"></div>
+  </section>
+  <section id="listPane" aria-labelledby="lh">
+    <div class="tools" id="tools" role="toolbar" aria-label="כלים"><button class="ghost" data-sheet="lists" type="button">⭐ רשימות קבועות</button><button class="ghost" data-sheet="aisle" type="button">🧭 סדר המעברים</button><button class="ghost" data-sheet="hist" type="button">📊 היסטוריה והוצאות</button><button class="ghost" data-sheet="deals" type="button">🏷️ מבצעים</button></div>
+    <div class="panhead">
+      <h2 id="lh">מה צריך לקנות</h2>
+      <button class="ghost" id="clearDone" hidden>ניקוי מה שכבר בעגלה</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section id="catPane" class="cat" aria-labelledby="ch">
+    <div class="panhead"><h2 id="ch">הוספת מוצרים</h2><button class="ghost" id="editPh" aria-pressed="false">חיפוש תמונות</button></div>
+    <form class="search" id="sf">
+      <input id="q" type="search" placeholder="חיפוש או מוצר חדש, למשל: עגבניות" autocomplete="off" aria-label="חיפוש מוצר">
+      <button class="ibtn" id="micBtn" type="button" aria-label="הוספה בקול"><span class="emo">🎤</span></button>
+      <button class="ibtn" id="camBtn" type="button" aria-label="סריקת ברקוד"><span class="emo">📷</span></button>
+    </form>
+    <div class="chips" id="chips" role="toolbar" aria-label="קטגוריות"></div>
+    <div class="custom" id="custom">
+      <span id="cname" style="font-weight:700"></span>
+      <label for="ccat" style="font-size:14px;color:var(--mut)">בקטגוריה</label>
+      <select id="ccat"></select>
+      <button class="addbtn" id="cadd" type="button">הוספה לרשימה</button>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <p class="note" id="cnote">לחיצה על מוצר מוסיפה אותו לרשימה. לחיצה נוספת מגדילה את הכמות. לחיצה על התמונה ברשימה פותחת תמונות אמיתיות של המוצר בגוגל.</p>
+  <p class="note"><a href="privacy.html" style="color:inherit">מדיניות פרטיות</a></p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="תצוגה">
+  <button id="tList" aria-pressed="true">הרשימה <span id="tCount"></span></button>
+  <button id="tCat" aria-pressed="false">+ הוספת מוצרים</button>
+</nav>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">ביטול</button></div>
+
+<script src="firebase-config.js"></script>
+<script type="module">
+{
+const CATS=[
+ {id:'veg',n:'ירקות',e:'🥬',c:'#3f9b3a',items:[['tomato','עגבניות','🍅'],['cucumber','מלפפונים','🥒'],['carrot','גזר','🥕'],['potato','תפוחי אדמה','🥔'],['onion','בצל','🧅'],['garlic','שום','🧄'],['pepper','פלפל','🫑'],['chili','פלפל חריף','🌶️'],['lettuce','חסה','🥬'],['broccoli','ברוקולי','🥦'],['eggplant','חציל','🍆'],['corn','תירס','🌽'],['avocado','אבוקדו','🥑'],['sweetpot','בטטה','🍠'],['mushroom','פטריות','🍄'],['peas','אפונה','🫛'],['ginger','ג׳ינג׳ר','🫚'],['leek','כרישה','svg:lk'],['zucchini','קישואים','svg:zu'],['beet','סלק','svg:bt'],['cauli','כרובית','svg:cf'],['cabbage','כרוב','svg:cb'],['radish','צנוניות','svg:rd'],['celery','סלרי','svg:cl'],['gonion','בצל ירוק','svg:go'],['parsley','פטרוזיליה','🌿'],['cilantro','כוסברה','🌿'],['dill','שמיר','🌿'],['herbs','עשבי תיבול','🌿']]},
+ {id:'fruit',n:'פירות',e:'🍎',c:'#e2392c',items:[['apple','תפוחים','🍎'],['gapple','תפוחים ירוקים','🍏'],['pear','אגסים','🍐'],['orange','תפוזים','🍊'],['lemon','לימונים','🍋'],['banana','בננות','🍌'],['watermelon','אבטיח','🍉'],['melon','מלון','🍈'],['grapes','ענבים','🍇'],['straw','תותים','🍓'],['blue','אוכמניות','🫐'],['cherry','דובדבנים','🍒'],['peach','אפרסקים','🍑'],['mango','מנגו','🥭'],['pine','אננס','🍍'],['kiwi','קיווי','🥝'],['coconut','קוקוס','🥥'],['pomegranate','רימונים','svg:pg']]},
+ {id:'dairy',n:'חלב וביצים',e:'🥛',c:'#3a7bd5',items:[['milk','חלב','🥛'],['eggs','ביצים','🥚'],['yellow','גבינה צהובה','🧀'],['white','גבינה לבנה','🧀'],['cottage','קוטג׳','🫙'],['yogurt','יוגורט','🥣'],['butter','חמאה','🧈'],['cream','שמנת','🥛']]},
+ {id:'bread',n:'לחם ומאפים',e:'🍞',c:'#c98a2b',items:[['bread','לחם','🍞'],['pita','פיתות','🫓'],['baguette','באגט','🥖'],['bagel','בייגל','🥯'],['croissant','קרואסונים','🥐'],['pretzel','בייגלה','🥨'],['cake','עוגה','🍰']]},
+ {id:'meat',n:'בשר ודגים',e:'🍗',c:'#b5402f',items:[['chicken','עוף','🍗'],['beef','בשר בקר','🥩'],['minced','בשר טחון','🍖'],['fish','דג','🐟'],['sausage','נקניקיות','🌭'],['shrimp','שרימפס','🍤']]},
+ {id:'pantry',n:'מזווה',e:'🥫',c:'#8a6d3b',items:[['rice','אורז','🍚'],['pasta','פסטה','🍝'],['beans','קטניות','🫘'],['cans','שימורים','🥫'],['oil','שמן זית','🫒'],['salt','מלח','🧂'],['honey','דבש','🍯'],['flour','קמח','🌾'],['tahini','טחינה','🫙'],['nuts','אגוזים','🥜'],['coffee','קפה','☕'],['tea','תה','🍵']]},
+ {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['beer','בירה','🍺']]},
+ {id:'snacks',n:'חטיפים ומתוקים',e:'🍫',c:'#a34fb0',items:[['choc','שוקולד','🍫'],['chips','צ׳יפס','🍟'],['popcorn','פופקורן','🍿'],['cookies','עוגיות','🍪'],['candy','סוכריות','🍬']]},
+ {id:'frozen',n:'קפואים',e:'🧊',c:'#4a90c2',items:[['icecream','גלידה','🍨'],['pizza','פיצה קפואה','🍕'],['fvegs','ירקות קפואים','🧊'],['fries','צ׳יפס קפוא','🍟']]},
+ {id:'home',n:'ניקיון ובית',e:'🧽',c:'#5f6b7a',items:[['tp','נייר טואלט','🧻'],['sponge','ספוגים','🧽'],['dish','סבון כלים','🧴'],['soap','סבון ידיים','🧼'],['laundry','אבקת כביסה','🧺'],['trash','שקיות זבל','🗑️'],['tooth','משחת שיניים','🪥']]}
+];
+const CAT={};CATS.forEach(c=>CAT[c.id]=c);
+const PROD={};CATS.forEach(c=>c.items.forEach(([id,n,e])=>PROD['p-'+id]={id:'p-'+id,n,e,c:c.id}));
+const KEY='shoplist.v1';
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const tint=(c,a)=>`color-mix(in srgb, ${c} ${a}%, transparent)`;
+
+let items={};
+try{items=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){items={}}
+let curCat='all',col=null,lastUndo=null,toastT=0,photos={},editMode=false,usr=null,me='',readOnly=false;
+const gUrl=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
+const pend=new Map();
+
+function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',q:Math.max(1,Math.min(99,+it.q||1)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{})}}
+function sched(id){
+  persistLocal();
+  clearTimeout(pend.get(id));
+  pend.set(id,setTimeout(()=>flush(id),400));
+}
+async function flush(id){
+  if(!col)return;
+  pend.delete(id);
+  const it=items[id];
+  try{ if(it) await col.doc(id).set(clean(it)); else await col.doc(id).delete(); setSync('ok') }
+  catch(e){setSync(readOnly?'ro':'err')}
+}
+function setSync(s){
+  $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
+}
+
+const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['שזיף',{e:'🍑',c:'fruit'}],['עגבני',PROD['p-tomato']],['שניצל',PROD['p-chicken']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['סלמון',PROD['p-fish']],['טונה',PROD['p-cans']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']]]).sort((a,b)=>b[0].length-a[0].length);
+function guessP(n){n=String(n||'');const m=KW.find(([k])=>n.includes(k));return m?m[1]:null}
+function picOf(p){
+  if(PROD[p.id])return PROD[p.id].e;
+  if(String(p.id).startsWith('c-')){const g=guessP(p.n);if(g)return g.e}
+  return p.e;
+}
+function picHTML(p){
+  const ph=photos[p.id];
+  if(ph&&ph.aid)return `<img src="/_blob/${encodeURIComponent(ph.aid)}" alt="" loading="lazy">`;
+  const e=String(picOf(p));
+  const m=/^svg:([a-z]{2})$/.exec(e);
+  return m?`<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><use href="#s-${m[1]}"/></svg>`:`<span class="emo">${esc(e)}</span>`;
+}
+
+function add(p,q){
+  const ex=items[p.id];
+  if(ex){ex.q=Math.min(99,ex.q+(q||1));ex.d=false}
+  else{items[p.id]={id:p.id,n:p.n,e:p.e,c:p.c,q:q||1,d:false,t:Date.now(),by:me,...(p.al?{al:p.al}:{})};const di=dietIssues(items[p.id]);if(di.length){lastUndo=null;toast(`⚠️ ${p.n}: ${di.map(k=>DIET_WARN[k]).join(', ')}`)}}
+  sched(p.id);render();
+}
+function setQ(id,dq){const it=items[id];if(!it)return;it.q=Math.max(1,Math.min(99,it.q+dq));sched(id);render()}
+function toggle(id){const it=items[id];if(!it)return;it.d=!it.d;sched(id);render()}
+function remove(ids,msg){
+  const gone=ids.map(id=>items[id]).filter(Boolean);
+  if(!gone.length)return;
+  gone.forEach(it=>{delete items[it.id];sched(it.id)});
+  lastUndo=gone;render();toast(msg);
+}
+function toast(msg){
+  $('tmsg').textContent=msg;$('undo').hidden=!lastUndo;$('toast').classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000);
+}
+
+async function fillNames(){
+  if(!usr)return;
+  const els=[...document.querySelectorAll('.by[data-by]')];
+  const ids=[...new Set(els.map(e=>e.dataset.by))];
+  if(!ids.length)return;
+  let ps={};try{ps=await usr.profiles(ids)||{}}catch(e){}
+  els.forEach(e=>{const id=e.dataset.by;e.textContent=id===me?'הוספת את זה':'הוסיף/ה: '+((ps[id]&&ps[id].name)||'מישהו מהמשפחה')});
+}
+function render(){
+  setTimeout(fillNames,0);
+  const all=Object.values(items);
+  const done=all.filter(i=>i.d).length;
+  $('sum').textContent=all.length?`${all.length} מוצרים ברשימה · ${done} כבר בעגלה`:'הרשימה ריקה';
+  $('prog').style.width=all.length?(done/all.length*100)+'%':'0';
+  $('tCount').textContent=all.length?`(${all.length-done})`:'';
+  $('clearDone').hidden=!done;
+  if(!all.length){
+    $('list').innerHTML=budgetBox()+outBox()+`<div class="empty"><span class="emo">🧺</span>עוד לא הוספתם כלום.<br>בחרו מוצרים מהקטגוריות כדי להתחיל.<br><br><button class="ghost" data-go="cat">לבחירת מוצרים</button></div>`;
+  }else{
+    $('list').innerHTML=budgetBox()+outBox()+orderedCats().map(c=>{
+      const g=all.filter(i=>i.c===c.id).sort((a,b)=>(a.d-b.d)||(a.t-b.t));
+      if(!g.length)return'';
+      const left=g.filter(i=>!i.d).length;
+      return `<div class="grp" style="--cc:${c.c}"><h3 class="gh"><span class="emo">${c.e}</span>${c.n}${left?`<span class="cnt">${left}</span>`:''}</h3>`+g.map(i=>`
+      <div class="row${i.d?' done':''}">
+        <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
+        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
+        <div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="עוד אחד">+</button><span>${i.q}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="אחד פחות">−</button></div>
+        <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
+      </div>`).join('')+'</div>';
+    }).join('');
+  }
+  renderTiles();
+}
+
+function renderChips(){
+  $('chips').innerHTML=[{id:'all',n:'הכול',e:'🛒'},...CATS].map(c=>`<button class="chip" style="--cc:${c.c||'#e2392c'}" data-cat="${c.id}" aria-pressed="${curCat===c.id}"><span class="emo">${c.e}</span>${c.n}</button>`).join('');
+}
+function renderTiles(){
+  const q=$('q').value.trim();
+  let list=Object.values(PROD);
+  if(q) list=list.filter(p=>p.n.includes(q));
+  else if(curCat!=='all') list=list.filter(p=>p.c===curCat);
+  const custom=Object.values(items).filter(i=>!PROD[i.id]&&(q?i.n.includes(q):curCat==='all'||i.c===curCat));
+  list=[...list,...custom];
+  $('tiles').innerHTML=list.map(p=>{
+    const it=items[p.id];
+    const cc=(CAT[p.c]||CAT.pantry).c;
+    if(editMode)return `<a class="tile" style="--cc:${cc}" href="${esc(gUrl(p.n))}" target="_blank" rel="noopener" aria-label="חיפוש תמונה של ${esc(p.n)} בגוגל"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b><span class="gl">תמונות בגוגל ↗</span></a>`;
+    return `<button class="tile${it?' in':''}" style="--cc:${cc}" data-add="${esc(p.id)}" aria-label="הוספת ${esc(p.n)}"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b>${it?`<span class="bd">${it.q}</span>`:''}</button>`;
+  }).join('')||'';
+  const exact=list.some(p=>p.n===q);
+  $('custom').classList.toggle('on',!!q&&!exact);
+  $('cname').textContent=q?`"${q}"`:'';
+  if(q&&!exact&&!$('ccat').dataset.touched) $('ccat').value=curCat!=='all'?curCat:'pantry';
+}
+function addCustom(){
+  const n=$('q').value.trim().slice(0,60);if(!n)return;
+  const p=Object.values(PROD).find(x=>x.n===n)||Object.values(items).find(x=>x.n===n);
+  if(p){add(p)}else{const g=guessP(n);const c=(!$('ccat').dataset.touched&&g&&CAT[g.c])?g.c:$('ccat').value;add({id:'c-'+Date.now().toString(36),n,e:g?g.e:CAT[c].e,c})}
+  $('q').value='';delete $('ccat').dataset.touched;renderTiles();
+}
+function view(v){
+  document.body.dataset.view=v;
+  $('tList').setAttribute('aria-pressed',v==='list');$('tCat').setAttribute('aria-pressed',v==='cat');
+  window.scrollTo({top:0});
+}
+
+$('ccat').innerHTML=CATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
+$('ccat').addEventListener('change',()=>$('ccat').dataset.touched='1');
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t)toggle(b.dataset.t);
+  else if(b.dataset.q)setQ(b.dataset.q,+b.dataset.d);
+  else if(b.dataset.rm){const it=items[b.dataset.rm];remove([b.dataset.rm],`${it?it.n:'המוצר'} הוסר`)}
+  else if(b.dataset.go)view('cat');
+});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;curCat=b.dataset.cat;$('q').value='';renderChips();renderTiles()});
+$('tiles').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const p=PROD[b.dataset.add]||items[b.dataset.add];if(p)add(p)});
+$('editPh').addEventListener('click',()=>{editMode=!editMode;$('editPh').setAttribute('aria-pressed',editMode);$('catPane').classList.toggle('edit',editMode);$('cnote').textContent=editMode?'לחיצה על מוצר פותחת חיפוש תמונות שלו בגוגל, כדי לראות איך הוא נראה. לחיצה נוספת על "חיפוש תמונות" מחזירה להוספה לרשימה.':'לחיצה על מוצר מוסיפה אותו לרשימה. לחיצה נוספת מגדילה את הכמות. לחיצה על התמונה ברשימה פותחת תמונות אמיתיות של המוצר בגוגל.';renderTiles()});
+$('q').addEventListener('input',renderTiles);
+$('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
+$('cadd').addEventListener('click',addCustom);
+$('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
+$('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
+let priceData=[];
+function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
+function renderPrices(){
+  const el=$('prices');
+  if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל לילה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
+  el.innerHTML=priceData.map(z=>{
+    const st=Array.isArray(z.stores)?z.stores:[];const it=Array.isArray(z.items)?z.items:[];
+    const tots=st.map(s=>typeof s.total==='number'?s.total:Infinity);const min=Math.min(...tots);const bi=tots.indexOf(min);
+    const head=`<tr><th>מוצר</th>${st.map((s,i)=>`<th${i===bi?' class="best"':''}>${esc(s.name)}${s.branch?`<br><small>${esc(s.branch)}</small>`:''}</th>`).join('')}</tr>`;
+    const rows=it.map(r=>{const pr=Array.isArray(r.prices)?r.prices:[];const ok=pr.filter(x=>typeof x==='number');const lo=ok.length?Math.min(...ok):null;
+      return `<tr><td>${esc(r.n)}${r.unit?` <small>(${esc(r.unit)})</small>`:''}</td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}">${fmt(pr[i])}</td>`).join('')}</tr>`}).join('');
+    const tot=`<tr class="tot"><td>סה"כ סל</td>${st.map((s,i)=>`<td class="n${i===bi?' best':''}">${fmt(s.total)}${s.missing?`<br><small>חסרים ${esc(s.missing)}</small>`:''}</td>`).join('')}</tr>`;
+    return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><div class="meta">${z.who?esc(z.who)+' · ':''}עודכן ${esc(z.date||'')}</div>${bi>=0&&isFinite(min)?`<div class="win">הכי זול: ${esc(st[bi].name)} · ${fmt(min)}</div>`:''}<div class="ptw"><table class="pt">${head}${rows}${tot}</table></div>${z.note?`<p class="note">${esc(z.note)}</p>`:''}</div>`}).join('');
+}
+function togglePrices(open){const p=$('pricePane');p.hidden=!open;$('priceBtn').setAttribute('aria-expanded',open);if(open){renderPrices();p.scrollIntoView({behavior:'smooth',block:'start'})}}
+$('priceBtn').addEventListener('click',()=>togglePrices($('pricePane').hidden));
+$('priceClose').addEventListener('click',()=>togglePrices(false));
+let myArea='',areaDoc=null;
+function showArea(){$('areaBtn').textContent=myArea?'📍 האזור שלי: '+myArea:'📍 בחרו אזור להשוואת מחירים'}
+$('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaIn').focus()}});
+$('areaF').addEventListener('submit',async e=>{e.preventDefault();const v=$('areaIn').value.trim().slice(0,60);if(!areaDoc)return;
+  try{await areaDoc.set({city:v,t:Date.now()});myArea=v;showArea();$('areaF').hidden=true;lastUndo=null;toast(v?'האזור נשמר: '+v:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
+$('tList').addEventListener('click',()=>view('list'));
+$('tCat').addEventListener('click',()=>view('cat'));
+
+/* ===== Family extras: saved lists, aisle order, history, codes, deals, alerts =====
+   Stored with the family list (one document), or on this device when offline-only. */
+const XKEY='shoplist.extra';
+let extra={lists:{},order:[],hist:{},codes:{}};
+try{Object.assign(extra,JSON.parse(localStorage.getItem(XKEY)||'{}'))}catch(e){}
+let extraSave=null,dealsLoad=null,dealData=null;
+function setExtra(path,val){
+  let o=extra;for(let i=0;i<path.length-1;i++){if(!o[path[i]]||typeof o[path[i]]!=='object')o[path[i]]={};o=o[path[i]]}
+  const k=path[path.length-1];if(val===undefined)delete o[k];else o[k]=val;
+  try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
+  if(extraSave)extraSave(path,val).catch(()=>{lastUndo=null;toast('לא הצלחתי לשמור, נסו שוב')});
+}
+const monthKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const MONTHS=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
+
+/* aisle order */
+function orderedCats(){
+  const o=Array.isArray(extra.order)?extra.order:[];
+  const ix=c=>{const i=o.indexOf(c.id);return i<0?100+CATS.indexOf(c):i};
+  return [...CATS].sort((a,b)=>ix(a)-ix(b));
+}
+
+/* the sheet: one panel that shows each tool */
+let sheetKind='';
+function openSheet(kind){
+  sheetKind=kind;$('sheet').hidden=false;renderSheet();
+  $('sheet').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeSheet(){sheetKind='';$('sheet').hidden=true;stopScan()}
+$('sheetClose').addEventListener('click',closeSheet);
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-sheet]');if(b)openSheet(b.dataset.sheet)});
+
+function renderSheet(){
+  const T={lists:'⭐ רשימות קבועות',aisle:'🧭 סדר המעברים בסופר',hist:'📊 היסטוריה והוצאות',deals:'🏷️ מבצעים בסופרים הקרובים',scan:'📷 סריקת ברקוד'};
+  $('sheetH').textContent=T[sheetKind]||'';
+  const el=$('sheetBody');
+  if(sheetKind==='lists'){
+    const L=extra.lists||{};const names=Object.keys(L).sort((a,b)=>a.localeCompare(b,'he'));
+    const cur=Object.values(items).length;
+    el.innerHTML=(names.length?names.map(n=>{const its=Array.isArray(L[n])?L[n]:[];return `<div class="xrow"><div><b>${esc(n)}</b><small>${its.length} מוצרים: ${esc(its.slice(0,6).map(i=>i.n).join(', '))}${its.length>6?'…':''}</small></div><button class="addbtn" data-use="${esc(n)}">הוספה לרשימה</button><button class="rm" data-del="${esc(n)}">מחיקה</button></div>`}).join(''):`<p class="note">עוד אין רשימות קבועות. בונים פעם אחת רשימה, שומרים אותה כאן, ובפעם הבאה מוסיפים את כולה בלחיצה.</p>`)+
+      `<form class="xform" id="lsF"><input id="lsN" maxlength="30" placeholder="שם, למשל: קניות שבועיות" list="lsSug" aria-label="שם הרשימה הקבועה"><datalist id="lsSug"><option value="קניות שבועיות"><option value="שבת"><option value="ארוחת בוקר"></datalist><button class="addbtn" type="submit"${cur?'':' disabled'}>שמירת הרשימה הנוכחית (${cur})</button></form>`;
+    return;
+  }
+  if(sheetKind==='aisle'){
+    const cs=orderedCats();
+    el.innerHTML=`<p class="note">סדרו את הקטגוריות לפי הסדר שבו אתם עוברים בסופר, והרשימה תוצג באותו סדר.</p><ol class="aisle">`+cs.map((c,i)=>`<li style="--cc:${c.c}"><span class="emo">${c.e}</span><b>${c.n}</b><button class="ghost" data-mv="${c.id}" data-d="-1" ${i?'':'disabled'} aria-label="למעלה: ${c.n}">▲</button><button class="ghost" data-mv="${c.id}" data-d="1" ${i<cs.length-1?'':'disabled'} aria-label="למטה: ${c.n}">▼</button></li>`).join('')+`</ol><button class="rm" data-mv="reset">חזרה לסדר הרגיל</button>`;
+    return;
+  }
+  if(sheetKind==='hist'){
+    const H=extra.hist||{};const now=new Date();const ms=[];
+    for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push([monthKey(d),MONTHS[d.getMonth()]])}
+    const sp=ms.map(([k])=>+(H[k]&&H[k].spend)||0);const mx=Math.max(1,...sp);
+    const cur=H[monthKey()]||{};
+    const top=Object.entries(cur.items||{}).sort((a,b)=>b[1].k-a[1].k).slice(0,8);
+    el.innerHTML=`<div class="kpis"><div><b>${fmt(+cur.spend||0)}</b><small>הוצאות החודש</small></div><div><b>${+cur.trips||0}</b><small>קניות החודש</small></div></div>
+      <form class="xform" id="spF"><label for="spN">כמה שילמתם בקנייה האחרונה?</label><input id="spN" type="number" inputmode="decimal" min="0" max="99999" step="0.01" placeholder="₪"><button class="addbtn" type="submit">הוספה להוצאות</button></form>
+      <h3 class="xh">הוצאות ב־6 החודשים האחרונים</h3>
+      <div class="bars" role="img" aria-label="${esc(ms.map(([k,l],i)=>l+' '+fmt(sp[i])).join(', '))}">${ms.map(([k,l],i)=>`<div class="bcol"><span class="bv">${sp[i]?'₪'+Math.round(sp[i]):''}</span><i style="height:${Math.round(sp[i]/mx*100)}%"></i><span class="bl">${l}</span></div>`).join('')}</div>
+      <h3 class="xh">מה קניתם הכי הרבה החודש</h3>
+      ${top.length?top.map(([id,v])=>`<div class="xrow"><div><b>${esc(v.n)}</b><small>${v.k} פעמים</small></div><button class="ghost" data-again="${esc(id)}">שוב לרשימה</button></div>`).join(''):'<p class="note">כשמסיימים קנייה ולוחצים "ניקוי מה שכבר בעגלה", המוצרים נרשמים כאן.</p>'}`;
+    return;
+  }
+  if(sheetKind==='deals'){
+    if(dealData===null){el.innerHTML='<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
+    const mine=new Set(Object.values(items).map(i=>i.n));
+    const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>all.push({...d,area:z.area})));
+    const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
+    all.sort((a,b)=>hit(b)-hit(a));
+    el.innerHTML=all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${esc(d.desc||'')}${d.price?' · '+fmt(+d.price):''} · ${esc(d.store||'')}${d.branch?' '+esc(d.branch):''}${d.until?' · עד '+esc(d.until):''}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
+      :`<p class="note">עוד אין מבצעים להצגה. הם יתעדכנו כאן אוטומטית כל לילה, לפי האזור שכל אחד בחר ב"📍 האזור שלי", יחד עם השוואת המחירים.</p>`;
+    return;
+  }
+  if(sheetKind==='scan'){
+    el.innerHTML=`<div class="scan"><video id="scanV" playsinline muted></video></div><p class="note" id="scanMsg">מכוונים את המצלמה לברקוד שעל המוצר.</p>
+      <form class="xform" id="codeF"><input id="codeN" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="או מקלידים את המספר שמתחת לברקוד" aria-label="מספר ברקוד"><button class="ghost" type="submit">חיפוש</button></form><div id="codeRes"></div>`;
+    startScan();
+  }
+}
+$('sheetBody').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='lsF'){
+    const n=$('lsN').value.trim().slice(0,30);if(!n)return;
+    const its=Object.values(items).map(i=>{const c=clean(i);delete c.d;delete c.by;delete c.t;return c});
+    if(Object.keys(extra.lists||{}).length>=20&&!(extra.lists||{})[n]){toast('אפשר לשמור עד 20 רשימות');return}
+    setExtra(['lists',n],its);lastUndo=null;toast(`נשמרה הרשימה "${n}"`);renderSheet();
+  }else if(e.target.id==='spF'){
+    const v=Math.round((+$('spN').value||0)*100)/100;if(!(v>0))return;
+    const k=monthKey();const m={...(extra.hist||{})[k]||{}};const before=+m.spend||0;m.spend=Math.round(((+m.spend||0)+v)*100)/100;
+    setExtra(['hist',k],m);lastUndo=null;toast('נוסף להוצאות החודש: '+fmt(v));budgetCheck(before);renderSheet();render();
+  }else if(e.target.id==='codeF'){
+    const c=$('codeN').value.replace(/\D/g,'');if(c.length>=6)onCode(c);
+  }else if(e.target.id==='codeAdd'){
+    const c=e.target.dataset.code,n=$('codeName').value.trim().slice(0,60),cat=$('codeCat').value;if(!n)return;
+    const g=guessP(n);const p={n,c:cat,e:g?g.e:CAT[cat].e,...(codeAl.length?{al:codeAl}:{})};
+    setExtra(['codes',c],p);
+    const ex=Object.values(items).find(i=>i.n===n);
+    add(ex||{id:'c-'+Date.now().toString(36),...p});lastUndo=null;toast(`${n} נוסף לרשימה`);$('codeRes').innerHTML='';startScan();
+  }
+});
+$('sheetBody').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.use){
+    const its=(extra.lists||{})[b.dataset.use]||[];
+    its.forEach(i=>{const ex=items[i.id];if(ex){ex.q=Math.max(ex.q,i.q);ex.d=false;sched(i.id)}else{items[i.id]={...clean(i),d:false,t:Date.now(),by:me};sched(i.id)}});
+    render();lastUndo=null;toast(`נוספו ${its.length} מוצרים מ"${b.dataset.use}"`);
+  }else if(b.dataset.del){
+    const n=b.dataset.del;const old=(extra.lists||{})[n];setExtra(['lists',n],undefined);renderSheet();
+    lastUndo=null;toast(`הרשימה "${n}" נמחקה`);
+  }else if(b.dataset.mv){
+    let o=orderedCats().map(c=>c.id);
+    if(b.dataset.mv==='reset')o=[];
+    else{const i=o.indexOf(b.dataset.mv),j=i+(+b.dataset.d);if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]]}
+    setExtra(['order'],o);renderSheet();render();
+  }else if(b.dataset.again){
+    const v=((extra.hist||{})[monthKey()]||{}).items||{};const it=v[b.dataset.again];
+    if(it){const p=PROD[b.dataset.again]||{id:b.dataset.again,n:it.n,e:it.e,c:it.c};add(p);lastUndo=null;toast(`${it.n} נוסף לרשימה`)}
+  }
+});
+
+/* history: finishing a shop (clearing what is in the cart) records it */
+function recordTrip(gone){
+  if(!gone.length)return;
+  const k=monthKey();const m={...(extra.hist||{})[k]||{}};
+  m.trips=(+m.trips||0)+1;const its={...(m.items||{})};
+  gone.forEach(i=>{const v=its[i.id]||{n:i.n,e:i.e,c:i.c,k:0};v.k+=1;its[i.id]=v});
+  const keep=Object.entries(its).sort((a,b)=>b[1].k-a[1].k).slice(0,40);m.items=Object.fromEntries(keep);
+  setExtra(['hist',k],m);noteBuys(gone);
+  Object.keys(extra.hist||{}).sort().slice(0,-12).forEach(old=>setExtra(['hist',old],undefined));
+}
+
+/* voice */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$('micBtn').hidden=true;
+let rec=null;
+$('micBtn').addEventListener('click',()=>{
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang='he-IL';rec.interimResults=false;rec.maxAlternatives=1;
+  $('micBtn').classList.add('on');$('q').placeholder='מקשיבים… אמרו למשל: חלב, ביצים ועגבניות';
+  rec.onresult=e=>{
+    const t=e.results[0][0].transcript||'';
+    const parts=t.split(/\s*[,،.]\s*|\s+ו(?=[א-ת]{2})/).map(s=>s.trim()).filter(Boolean);
+    const added=[];
+    parts.forEach(n=>{
+      n=n.replace(/^(גם|עוד|תוסיף|תוסיפי|להוסיף)\s+/,'').slice(0,60);if(!n)return;
+      const p=Object.values(PROD).find(x=>x.n===n)||Object.values(items).find(x=>x.n===n)||Object.values(PROD).find(x=>x.n.startsWith(n)||n.startsWith(x.n));
+      if(p)add(p);else{const g=guessP(n);const c=g&&CAT[g.c]?g.c:'pantry';add({id:'c-'+Date.now().toString(36)+added.length,n,e:g?g.e:CAT[c].e,c})}
+      added.push(p?p.n:n);
+    });
+    lastUndo=null;toast(added.length?'נוסף: '+added.join(', '):'לא הבנתי, נסו שוב');
+  };
+  rec.onerror=e=>{if(e.error==='not-allowed'){lastUndo=null;toast('צריך לאשר גישה למיקרופון')}};
+  rec.onend=()=>{rec=null;$('micBtn').classList.remove('on');$('q').placeholder='חיפוש או מוצר חדש, למשל: עגבניות'};
+  try{rec.start()}catch(e){rec=null}
+});
+
+/* barcode */
+let stream=null,scanT=0,zx=null;
+async function startScan(){
+  stopScan();
+  const v=$('scanV');if(!v)return;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=stream;await v.play()}
+  catch(e){$('scanMsg').textContent='אין גישה למצלמה. אפשר להקליד את המספר שמתחת לברקוד.';return}
+  let det=null;
+  if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']})}catch(e){}}
+  if(det){
+    const tick=async()=>{if(!stream)return;try{const r=await det.detect(v);if(r[0]){onCode(r[0].rawValue);return}}catch(e){}scanT=setTimeout(tick,300)};tick();
+  }else{
+    try{
+      const Z=await import('https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm');
+      if(!stream)return;
+      const r=new Z.BrowserMultiFormatReader();
+      zx=await r.decodeFromVideoElement(v,(res)=>{if(res){onCode(res.getText())}});
+    }catch(e){$('scanMsg').textContent='הסריקה לא נתמכת בטלפון הזה. אפשר להקליד את המספר שמתחת לברקוד.'}
+  }
+}
+function stopScan(){
+  clearTimeout(scanT);
+  if(zx){try{zx.stop()}catch(e){}zx=null}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+}
+let codeAl=[];
+async function onCode(code){codeAl=[];
+  stopScan();
+  code=String(code).replace(/\D/g,'').slice(0,14);
+  const known=(extra.codes||{})[code];
+  if(known&&known.n){
+    const ex=Object.values(items).find(i=>i.n===known.n);
+    add(ex||{id:'c-'+Date.now().toString(36),n:known.n,e:known.e,c:known.c,...(known.al?{al:known.al}:{})});lastUndo=null;toast(`${known.n} נוסף לרשימה`);
+    if(sheetKind==='scan')setTimeout(startScan,1200);return;
+  }
+  $('codeRes').innerHTML='<p class="note">מחפשים את המוצר…</p>';
+  let n='';
+  try{
+    const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name_he,product_name,brands,allergens_tags,labels_tags`);
+    const j=await r.json();const p=j&&j.product||{};
+    n=(p.product_name_he||p.product_name||'').trim();const AM={'en:gluten':'gluten','en:milk':'milk','en:nuts':'nuts','en:peanuts':'nuts','en:eggs':'eggs','en:sesame-seeds':'sesame','en:fish':'fish','en:crustaceans':'fish','en:molluscs':'fish'};codeAl=[...new Set((p.allergens_tags||[]).map(t=>AM[t]).filter(Boolean))];if(n&&p.brands&&!n.includes(p.brands.split(',')[0]))n+=' '+p.brands.split(',')[0].trim();
+  }catch(e){}
+  const g=guessP(n);
+  $('codeRes').innerHTML=`<form class="xform" id="codeAdd" data-code="${esc(code)}"><label for="codeName">${n?'מצאנו את המוצר. אפשר לתקן את השם:':'לא מצאנו את המוצר. איך קוראים לו? (נזכור אותו לפעם הבאה)'}</label><input id="codeName" maxlength="60" value="${esc(n)}"><select id="codeCat" aria-label="קטגוריה">${CATS.map(c=>`<option value="${c.id}"${(g&&g.c===c.id)||(!g&&c.id==='pantry')?' selected':''}>${c.n}</option>`).join('')}</select><button class="addbtn" type="submit">הוספה לרשימה</button></form>`;
+  $('codeName').focus();
+}
+$('camBtn').addEventListener('click',()=>openSheet('scan'));
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)$('camBtn').hidden=true;
+
+/* alerts: tell me when someone else adds something */
+const SEEN='shoplist.seen';
+let lastSeen=+localStorage.getItem(SEEN)||Date.now();
+function markSeen(){lastSeen=Date.now();try{localStorage.setItem(SEEN,String(lastSeen))}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)markSeen()});
+function isNew(i){return i.by&&me&&i.by!==me&&i.t>lastSeen}
+function bellState(){
+  const b=$('bellBtn');if(!('Notification' in window)){b.hidden=true;return}
+  b.textContent=Notification.permission==='granted'?'🔔 התראות פועלות':'🔔 הפעלת התראות';
+}
+$('bellBtn').addEventListener('click',async()=>{
+  if(Notification.permission==='granted'){lastUndo=null;toast('תקבלו התראה כשמישהו מהמשפחה מוסיף מוצר, כל עוד האפליקציה פתוחה ברקע');return}
+  try{await Notification.requestPermission()}catch(e){}
+  bellState();
+});
+async function notifyAdded(list){
+  if(!list.length)return;
+  const who=(usr&&list[0].by)?((await usr.profiles([list[0].by]))[list[0].by]||{}).name||'מישהו מהמשפחה':'מישהו מהמשפחה';
+  const body=`${who} הוסיף/ה: ${list.map(i=>i.n).slice(0,6).join(', ')}`;
+  if(!document.hidden){lastUndo=null;toast('🆕 '+body);return}
+  if('Notification' in window&&Notification.permission==='granted'){
+    try{const r=await navigator.serviceWorker.ready;r.showNotification('נוסף לרשימת הקניות',{body,tag:'shop-added',icon:'icons/icon-192.png',badge:'icons/icon-192.png',lang:'he',dir:'rtl'})}
+    catch(e){try{new Notification('נוסף לרשימת הקניות',{body})}catch(e2){}}
+  }
+}
+
+/* ===== Round 2: holidays, budget, running out, diet filters, recipes, share-in, smart split ===== */
+function findByName(n){
+  n=String(n||'').trim();
+  return Object.values(items).find(x=>x.n===n)||Object.values(PROD).find(x=>x.n===n)||null;
+}
+function addNamed(n,q,more){
+  n=String(n||'').trim().slice(0,60);if(!n)return null;
+  const p=findByName(n);
+  if(p){add(p,q);return p.n}
+  const g=guessP(n);const c=(more&&more.c)||(g&&CAT[g.c]?g.c:'pantry');
+  add({id:'c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,e:(more&&more.e)||(g?g.e:CAT[c].e),c,...(more&&more.al?{al:more.al}:{})},q);
+  return n;
+}
+/* free text → items ("חלב, ביצים ועגבניות", or one per line) */
+function splitItems(t){
+  return String(t||'').split(/\s*[,،.;\n•\-–]\s*|\s+ו(?=[א-ת]{2})/).map(s=>s.replace(/^(גם|עוד|תוסיף|תוסיפי|להוסיף|לקנות|צריך)\s+/,'').trim()).filter(s=>s&&s.length<=40);
+}
+
+/* ---- holiday lists: quantities are for 4 people ---- */
+const HOL=[
+ {id:'rosh',n:'ראש השנה',e:'🍎',it:[['תפוחים',1],['דבש',1],['רימונים',1],['חלה עגולה',1,'bread','🍞'],['דג',1],['סלק',1],['גזר',1],['תמרים',1,'fruit','🌴'],['כרישה',1],['יין',1],['עוף',1]]},
+ {id:'pesach',n:'פסח',e:'🍷',it:[['מצות',2,'bread','🫓'],['יין',2],['ביצים',1],['חסה',1],['תפוחים',1],['אגוזים',1],['תמרים',1,'fruit','🌴'],['קמח מצה',1,'pantry','🌾'],['עוף',1],['תפוחי אדמה',2],['חזרת',1,'veg','🫚']]},
+ {id:'shabbat',n:'שבת',e:'🕯️',it:[['חלה',1,'bread','🍞'],['יין',1],['עוף',1],['דג',1],['עגבניות',1],['מלפפונים',1],['חומוס',1,'pantry','🫙'],['עוגה',1],['שתייה קלה',1]]},
+ {id:'hanuka',n:'חנוכה',e:'🕎',it:[['סופגניות',3,'bread','🍩'],['שמן זית',1],['תפוחי אדמה',2],['בצל',1],['ביצים',1],['קמח',1],['נרות חנוכה',1,'home','🕯️']]},
+ {id:'party',n:'יום הולדת',e:'🎂',it:[['עוגה',1],['שתייה קלה',2],['צ׳יפס',1],['פופקורן',1],['סוכריות',1],['צלחות חד פעמיות',1,'home','🍽️'],['כוסות חד פעמיות',1,'home','🥤']]}
+];
+
+/* ---- diet & kashrut ---- */
+const DIET={
+ gluten:{n:'בלי גלוטן',ids:['bread','pita','baguette','bagel','croissant','pretzel','cake','pasta','flour','cookies','beer','pizza'],re:/לחם|פית|עוג|פסט|קמח|חלה|מצ(ה|ות)|בורקס|סופגני|בייגל/},
+ milk:{n:'בלי חלב',ids:['milk','yellow','white','cottage','yogurt','butter','cream','icecream','choc','pizza'],re:/חלב|גבינ|שמנת|יוגורט|חמאה|שוקו|גלידה|קוטג/},
+ nuts:{n:'בלי אגוזים ובוטנים',ids:['nuts'],re:/אגוז|בוטנ|שקד|במבה|פיסטוק|קשיו/},
+ eggs:{n:'בלי ביצים',ids:['eggs','cake','cookies'],re:/ביצ|מיונז/},
+ sesame:{n:'בלי שומשום',ids:['tahini'],re:/טחינה|שומשום|חלבה/},
+ fish:{n:'בלי דגים ופירות ים',ids:['fish','shrimp'],re:/דג|סלמון|טונה|שרימפס|קלמרי/},
+ kosher:{n:'כשר בלבד',ids:['shrimp'],re:/שרימפס|חזיר|קלמרי|פירות ים|סרטן|לובסטר|צדפ/}
+};
+function dietIssues(i){
+  const on=Array.isArray(extra.diet)?extra.diet:[];if(!on.length)return[];
+  const pid=String(i.id||'').replace(/^p-/,'');
+  return on.filter(k=>DIET[k]&&(DIET[k].ids.includes(pid)&&PROD[i.id]||DIET[k].re.test(i.n||'')||(Array.isArray(i.al)&&i.al.includes(k))));
+}
+const DIET_WARN={gluten:'גלוטן',milk:'חלב',nuts:'אגוזים',eggs:'ביצים',sesame:'שומשום',fish:'דגים',kosher:'לא כשר'};
+
+/* ---- budget ---- */
+function budgetBox(){
+  const b=+extra.budget||0;if(!b)return'';
+  const s=+(((extra.hist||{})[monthKey()]||{}).spend)||0;const r=s/b;
+  const col=r>=1?'var(--red)':r>=.8?'#e08a00':'var(--green)';
+  return `<div class="budget" style="--bc:${col}"><div><b>תקציב החודש:</b> ${fmt(s)} מתוך ${fmt(b)}${r>=1?' · עברתם את התקציב':r>=.8?' · מתקרבים לתקציב':''}</div><div class="bbar"><i style="width:${Math.min(100,Math.round(r*100))}%"></i></div></div>`;
+}
+function budgetCheck(before){
+  const b=+extra.budget||0;if(!b)return;
+  const s=+(((extra.hist||{})[monthKey()]||{}).spend)||0;
+  if(s>=b&&before<b){lastUndo=null;toast(`⚠️ עברתם את התקציב החודשי (${fmt(b)})`)}
+  else if(s>=.8*b&&before<.8*b){lastUndo=null;toast(`⚠️ השתמשתם ב־${Math.round(s/b*100)}% מהתקציב החודשי`)}
+  if((s>=.8*b&&before<.8*b)&&document.hidden&&'Notification' in window&&Notification.permission==='granted'){navigator.serviceWorker.ready.then(r=>r.showNotification('תקציב הקניות',{body:`הוצאתם ${fmt(s)} מתוך ${fmt(b)} החודש`,icon:'icons/icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
+}
+
+/* ---- what's running out ---- */
+const DISMISS='shoplist.dismiss';
+let dismissed={};try{dismissed=JSON.parse(localStorage.getItem(DISMISS)||'{}')||{}}catch(e){}
+function noteBuys(gone){
+  const B={...(extra.buys||{})};const now=Date.now();
+  gone.forEach(i=>{const v=B[i.id]||{n:i.n,e:i.e,c:i.c,d:[]};const d=Array.isArray(v.d)?v.d.slice(-5):[];if(!d.length||now-d[d.length-1]>36e5*12)d.push(now);B[i.id]={n:i.n,e:i.e,c:i.c,d}});
+  const keep=Object.entries(B).sort((a,b)=>(b[1].d.slice(-1)[0]||0)-(a[1].d.slice(-1)[0]||0)).slice(0,150);
+  setExtra(['buys'],Object.fromEntries(keep));
+}
+function runningOut(){
+  const B=extra.buys||{};const now=Date.now();const out=[];
+  Object.entries(B).forEach(([id,v])=>{
+    if(items[id]||!v||!Array.isArray(v.d)||v.d.length<2)return;
+    if(Object.values(items).some(i=>i.n===v.n))return;
+    const gaps=v.d.slice(1).map((t,k)=>t-v.d[k]).sort((a,b)=>a-b);const med=gaps[Math.floor(gaps.length/2)];
+    if(med<864e5)return;const last=v.d[v.d.length-1];
+    if(dismissed[id]&&dismissed[id]>=last)return;
+    const due=(now-last)/med;if(due>=.85)out.push({id,...v,due,days:Math.round(med/864e5)});
+  });
+  return out.sort((a,b)=>b.due-a.due).slice(0,8);
+}
+function outBox(){
+  const o=runningOut();if(!o.length)return'';
+  return `<div class="outbox"><b>🔮 אולי נגמר?</b><small>לפי הקצב שבו אתם קונים</small><div class="outs">${o.map(v=>`<span class="outc" style="--cc:${(CAT[v.c]||CAT.pantry).c}"><button class="outadd" data-out="${esc(v.id)}" aria-label="הוספת ${esc(v.n)}"><span class="emo">${esc(String(v.e).startsWith('svg:')?(CAT[v.c]||CAT.pantry).e:v.e)}</span> ${esc(v.n)} <small>כל ${v.days} ימים</small> +</button><button class="outx" data-outx="${esc(v.id)}" aria-label="לא עכשיו: ${esc(v.n)}">✕</button></span>`).join('')}</div></div>`;
+}
+$('list').addEventListener('click',e=>{
+  const a=e.target.closest('[data-out]'),x=e.target.closest('[data-outx]');
+  if(a){const v=(extra.buys||{})[a.dataset.out];if(v){const p=PROD[a.dataset.out]||{id:a.dataset.out,n:v.n,e:v.e,c:v.c};add(p);lastUndo=null;toast(`${v.n} נוסף לרשימה`)}}
+  else if(x){const v=(extra.buys||{})[x.dataset.outx];dismissed[x.dataset.outx]=v&&v.d?v.d[v.d.length-1]:Date.now();try{localStorage.setItem(DISMISS,JSON.stringify(dismissed))}catch(e){}render()}
+});
+
+/* ---- recipe ingredients ---- */
+const UNITS=/^(\d+([.,\/]\d+)?|½|¼|¾|חצי|רבע|שליש|שלושת|שתי|שני|שלוש|ארבע|חמש|אחד|אחת|כ־?|כמה|קצת)\s*/;
+const UNIT2=/^(כוסות|כוס|כפות|כף|כפיות|כפית|גרם|גר׳|גר'|ג׳|ק"ג|קילו|ליטר|ליטרים|מ"ל|מל|חבילות|חבילה|יחידות|יחידה|קופסאות|קופסה|קופסת|שקית|שקיות|פחית|פחיות|צרור|צרורות|ראש|ראשי|שיני|שן|קורט|פרוסות|פרוסה|בינוניים|בינוני|גדולים|גדול|קטנים|קטן)\s+/;
+function cleanIng(l){
+  let s=String(l).replace(/\(.*?\)/g,'').replace(/[*•·▪︎✓☐-]/g,' ').trim();
+  for(let k=0;k<4;k++){s=s.replace(UNITS,'').replace(UNIT2,'').replace(/^(של|מ|ה)\s+/,'').trim()}
+  s=s.split(/[,:;]| או | לפי הטעם| קצוץ| קצוצ| חתוך| חתוכ| מגורר| טחון/)[0].trim();
+  return s.slice(0,30);
+}
+let recipeCand=[];
+function parseRecipe(t){
+  const lines=String(t||'').split(/\n|(?<=\S)\s*[•·]\s*/).map(s=>s.trim()).filter(Boolean);
+  const seen=new Set();recipeCand=[];
+  lines.forEach(l=>{
+    if(l.length>80||/^(אופן|הוראות|שלב|מצרכים|רכיבים|לבצק|לרוטב|לציפוי|למלית)/.test(l))return;
+    const n=cleanIng(l);if(!n||n.length<2)return;
+    const p=findByName(n)||(()=>{const g=guessP(n);return g&&g.id&&g.n&&n.includes(g.n.replace(/(ים|ות)$/,''))?g:null})();
+    const name=p?p.n:n;if(seen.has(name))return;seen.add(name);
+    const have=Object.values(items).some(i=>i.n===name);
+    recipeCand.push({n:name,p,have,on:!have&&!/^(מים|מלח|פלפל שחור)$/.test(name)});
+  });
+}
+
+/* ---- sheets for the new tools ---- */
+const _renderSheet=renderSheet;
+renderSheet=function(){
+  const T2={holiday:'🎉 רשימות לחגים',diet:'🚫 כשרות ואלרגיות',recipe:'🍲 מתכון לרשימה'};
+  if(!T2[sheetKind])return _renderSheet();
+  $('sheetH').textContent=T2[sheetKind];const el=$('sheetBody');
+  if(sheetKind==='holiday'){
+    const g=+localStorage.getItem('shoplist.guests')||8;
+    el.innerHTML=`<form class="xform" id="guestF"><label for="guestN">כמה תהיו בסך הכול, כולל אתכם?</label><input id="guestN" type="number" inputmode="numeric" min="1" max="60" value="${g}"></form>`+
+      HOL.map(h=>`<div class="xrow"><div><b><span class="emo">${h.e}</span> ${h.n}</b><small>${esc(h.it.map(x=>x[0]).join(', '))}</small></div><button class="addbtn" data-hol="${h.id}">הוספה</button></div>`).join('')+
+      `<p class="note">הכמויות מחושבות לפי מספר האנשים. אחרי ההוספה אפשר לשנות כל כמות ברשימה.</p>`;
+    return;
+  }
+  if(sheetKind==='diet'){
+    const on=Array.isArray(extra.diet)?extra.diet:[];
+    el.innerHTML=`<p class="note">מסמנים מה לא מתאים למשפחה. מוצר ברשימה שלא מתאים יקבל סימן ⚠️, ותופיע אזהרה כשמוסיפים אותו.</p><div class="dchips">`+
+      Object.entries(DIET).map(([k,v])=>`<button class="chip" data-diet="${k}" aria-pressed="${on.includes(k)}">${v.n}</button>`).join('')+
+      `</div><p class="note">הבדיקה לפי סוג המוצר, ובמוצרים שנסרקו גם לפי רשימת האלרגנים שלהם. כשרות לפי הכשר מסוים (למשל בד״ץ) עוד לא נבדקת, כי אין לזה מאגר מידע פתוח. תמיד כדאי לבדוק גם את האריזה.</p>`;
+    return;
+  }
+  if(sheetKind==='recipe'){
+    el.innerHTML=`<form class="xform" id="recF"><label for="recT">מעתיקים את רשימת המצרכים מהמתכון ומדביקים כאן:</label><textarea id="recT" rows="6" placeholder="2 כוסות קמח&#10;3 ביצים&#10;1 בצל קצוץ"></textarea><button class="addbtn" type="submit">מה חסר לי?</button></form><div id="recRes"></div>`;
+    if(recipeCand.length)renderRecipe();
+  }
+};
+function renderRecipe(){
+  const r=$('recRes');if(!r)return;
+  r.innerHTML=recipeCand.length?`<h3 class="xh">המצרכים מהמתכון</h3>`+recipeCand.map((c,i)=>`<label class="xrow"><input type="checkbox" data-rc="${i}" ${c.on?'checked':''}><div><b>${esc(c.n)}</b>${c.have?'<small>כבר ברשימה</small>':''}</div></label>`).join('')+`<button class="addbtn" id="recAdd" type="button">הוספת המסומנים לרשימה</button>`:'<p class="note">לא מצאתי מצרכים. נסו להדביק שורה לכל מצרך.</p>';
+}
+$('tools').insertAdjacentHTML('beforeend','<button class="ghost" data-sheet="holiday" type="button">🎉 חגים</button><button class="ghost" data-sheet="recipe" type="button">🍲 מתכון</button><button class="ghost" data-sheet="diet" type="button">🚫 כשרות ואלרגיות</button>');
+$('sheetBody').addEventListener('submit',e=>{
+  if(e.target.id==='recF'){e.preventDefault();parseRecipe($('recT').value);renderRecipe()}
+  if(e.target.id==='guestF'){e.preventDefault()}
+  if(e.target.id==='budF'){e.preventDefault();const v=Math.max(0,Math.round(+$('budN').value||0));setExtra(['budget'],v||undefined);lastUndo=null;toast(v?'התקציב נשמר: '+fmt(v):'התקציב בוטל');renderSheet();render()}
+});
+$('sheetBody').addEventListener('change',e=>{
+  if(e.target.dataset.rc){recipeCand[+e.target.dataset.rc].on=e.target.checked}
+  if(e.target.id==='guestN')localStorage.setItem('shoplist.guests',String(Math.max(1,Math.min(60,+e.target.value||8))));
+});
+$('sheetBody').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.hol){
+    const h=HOL.find(x=>x.id===b.dataset.hol);const g=Math.max(1,Math.min(60,+$('guestN').value||8));localStorage.setItem('shoplist.guests',String(g));
+    h.it.forEach(([n,base,c,em])=>addNamed(n,Math.max(1,Math.round(base*g/4)),c?{c,e:em}:null));
+    lastUndo=null;toast(`נוספה רשימת ${h.n} ל־${g} אנשים`);
+  }else if(b.dataset.diet){
+    const on=new Set(Array.isArray(extra.diet)?extra.diet:[]);on.has(b.dataset.diet)?on.delete(b.dataset.diet):on.add(b.dataset.diet);
+    setExtra(['diet'],[...on]);renderSheet();render();
+  }else if(b.id==='recAdd'){
+    const sel=recipeCand.filter(c=>c.on);sel.forEach(c=>c.p?add(c.p):addNamed(c.n));
+    recipeCand=[];$('recT').value='';renderRecipe();lastUndo=null;toast(sel.length?`נוספו ${sel.length} מצרכים לרשימה`:'לא סומן כלום');
+  }
+});
+
+/* budget field lives in the history sheet */
+const _rs2=renderSheet;
+renderSheet=function(){
+  _rs2();
+  if(sheetKind==='hist'){
+    $('sheetBody').insertAdjacentHTML('afterbegin',budgetBox()+`<form class="xform" id="budF"><label for="budN">תקציב חודשי לקניות (לא חובה). נקבל אזהרה ב־80% וכשעוברים אותו:</label><input id="budN" type="number" inputmode="numeric" min="0" max="99999" value="${+extra.budget||''}" placeholder="₪"><button class="ghost" type="submit">שמירת התקציב</button></form>`);
+  }
+};
+
+/* ---- share into the app (from WhatsApp, a recipe site, notes) ---- */
+function handleShare(){
+  const sp=new URLSearchParams(location.search);if(!sp.has('text')&&!sp.has('url')&&!sp.has('title'))return;
+  const t=[sp.get('title'),sp.get('text'),sp.get('url')].filter(Boolean).join('\n');
+  history.replaceState(null,'',location.pathname);
+  const lines=t.split('\n').filter(s=>s.trim());
+  if(lines.length>3||/מצרכים|רכיבים|מתכון/.test(t)){openSheet('recipe');$('recT').value=t;parseRecipe(t);renderRecipe();return}
+  const urlOnly=/^https?:\/\/\S+$/.test(t.trim());
+  if(urlOnly){openSheet('recipe');$('recT').value='';$('recRes').innerHTML='<p class="note">קיבלתי קישור. כרגע צריך להעתיק את רשימת המצרכים מהמתכון ולהדביק כאן.</p>';return}
+  const added=splitItems(t).map(n=>addNamed(n)).filter(Boolean);
+  lastUndo=null;toast(added.length?'נוסף מהשיתוף: '+added.join(', '):'לא מצאתי מוצרים בטקסט ששותף');
+}
+
+/* ---- smart split between two supermarkets ---- */
+function smartSplit(st,it){
+  if(st.length<2||!it.length)return null;
+  const tots=st.map(s=>typeof s.total==='number'?s.total:Infinity);
+  const full=st.map((s,i)=>it.every(r=>typeof (r.prices||[])[i]==='number'));
+  let single=Infinity,si=-1;tots.forEach((t,i)=>{if(full[i]&&t<single){single=t;si=i}});
+  if(si<0)return null;
+  let best=null;
+  for(let a=0;a<st.length;a++)for(let b=a+1;b<st.length;b++){
+    let sum=0,ok=true;const A=[],Bn=[];
+    it.forEach(r=>{const pa=(r.prices||[])[a],pb=(r.prices||[])[b];const ha=typeof pa==='number',hb=typeof pb==='number';
+      if(!ha&&!hb){ok=false;return}
+      if(ha&&(!hb||pa<=pb)){sum+=pa;A.push(r.n)}else{sum+=pb;Bn.push(r.n)}});
+    if(ok&&A.length&&Bn.length&&(!best||sum<best.sum))best={a,b,sum,A,B:Bn};
+  }
+  if(!best)return null;
+  const save=single-best.sum;
+  if(save<10||save/single<.03)return null;
+  return {...best,save,single,si};
+}
+const _rp=renderPrices;
+renderPrices=function(){
+  _rp();
+  document.querySelectorAll('#prices .pz').forEach((el,zi)=>{
+    const z=priceData[zi];if(!z)return;
+    const st=Array.isArray(z.stores)?z.stores:[];const it=Array.isArray(z.items)?z.items:[];
+    const r=smartSplit(st,it);if(!r)return;
+    el.querySelector('.ptw').insertAdjacentHTML('beforebegin',`<div class="split"><b>💡 פיצול חכם: חוסכים ${fmt(r.save)}</b><div>ב${esc(st[r.a].name)}: ${esc(r.A.join(', '))}</div><div>ב${esc(st[r.b].name)}: ${esc(r.B.join(', '))}</div><small>במקום הכול ב${esc(st[r.si].name)} (${fmt(r.single)}), הסל יעלה ${fmt(r.sum)}.</small></div>`);
+  });
+};
+
+bellState();renderChips();render();setSync('wait');handleShare();
+
+(async()=>{
+  // Economy (free Firebase plan): the whole family list lives in ONE document,
+  // so opening the app costs 1 read and each change costs 1 write.
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey){setSync('local');return}
+  const FB='https://www.gstatic.com/firebasejs/10.14.1/';
+  let A,Au,F;
+  try{[A,Au,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')])}
+  catch(e){setSync('local');return}
+  const app=A.initializeApp(cfg);
+  const auth=Au.getAuth(app);
+  let db;
+  try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
+  catch(e){db=F.getFirestore(app)}
+  const joinId=new URLSearchParams(location.search).get('join');
+  if(joinId)$('lmsg').textContent='הוזמנת להצטרף לרשימת הקניות של המשפחה. מתחברים פעם אחת, ומיד רואים את הרשימה המשותפת.';
+  $('loginBtn').addEventListener('click',async()=>{
+    $('lerr').textContent='';
+    const p=new Au.GoogleAuthProvider();
+    try{await Au.signInWithPopup(auth,p)}
+    catch(e){
+      if(/popup-blocked|operation-not-supported|cancelled-popup/.test(e.code||''))await Au.signInWithRedirect(auth,p);
+      else if(!/popup-closed/.test(e.code||''))$('lerr').textContent='ההתחברות לא הצליחה, נסו שוב';
+    }
+  });
+  Au.getRedirectResult(auth).catch(()=>{});
+  $('outBtn').addEventListener('click',()=>Au.signOut(auth));
+  const randId=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('')};
+  const areaKey=a=>String(a||'').trim().toLowerCase().replace(/[\/.#$\[\]]/g,' ').replace(/\s+/g,' ').slice(0,60);
+  let famId='',famNames={},famAreas={},stop=null,fdoc=null;
+  $('inviteBtn').addEventListener('click',async()=>{
+    const url=location.origin+location.pathname+'?join='+famId;
+    const text='בואו להצטרף לרשימת הקניות של המשפחה 🛒';
+    try{if(navigator.share){await navigator.share({title:'רשימת קניות',text,url});return}}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);lastUndo=null;toast('הקישור הועתק. שלחו אותו למשפחה בוואטסאפ')}
+    catch(e){prompt('העתיקו ושלחו את הקישור:',url)}
+  });
+  // Prices are shared by area across all families and read only when the panel opens.
+  let pricesAt=0;
+  $('priceBtn').addEventListener('click',async()=>{
+    if(!fdoc||Date.now()-pricesAt<10*60e3)return;
+    pricesAt=Date.now();
+    const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];
+    const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'prices',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));
+    priceData=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
+    if(!$('pricePane').hidden)renderPrices();
+  });
+  Au.onAuthStateChanged(auth,async u=>{
+    if(stop){stop();stop=null}
+    col=null;fdoc=null;
+    extraSave=null;dealsLoad=null;dealData=null;
+    if(!u){usr=null;me='';$('login').hidden=false;['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=true);setSync('out');return}
+    $('login').hidden=true;setSync('wait');
+    me=u.uid;
+    const name=(u.displayName||u.email||'').slice(0,60);
+    const uref=F.doc(db,'users',me);
+    const LF='shoplist.fam.'+me;
+    let fam=localStorage.getItem(LF)||'';
+    if(!fam){try{const us=await F.getDoc(uref);if(us.exists())fam=us.data().fam||''}catch(e){}}
+    if(joinId&&/^[A-Za-z0-9]{10,40}$/.test(joinId)&&joinId!==fam){
+      try{await F.updateDoc(F.doc(db,'families',joinId),{members:F.arrayUnion(me),['names.'+me]:name});fam=joinId;await F.setDoc(uref,{fam});lastUndo=null;toast('הצטרפת לרשימה של המשפחה 🎉')}
+      catch(e){lastUndo=null;toast('קישור ההזמנה לא עבד. בקשו קישור חדש')}
+      history.replaceState(null,'',location.pathname);
+    }
+    let fresh=false;
+    try{
+      if(!fam){
+        fam=randId();fresh=true;
+        const start={};Object.values(items).forEach(it=>{start[it.id]=clean({...it,by:it.by||me})});
+        await F.setDoc(F.doc(db,'families',fam),{members:[me],names:{[me]:name},items:start,areas:{},lists:extra.lists||{},order:extra.order||[],hist:extra.hist||{},codes:extra.codes||{},buys:extra.buys||{},diet:extra.diet||[],budget:+extra.budget||0,t:Date.now()});
+        await F.setDoc(uref,{fam});
+      }
+    }catch(e){setSync('err');return}
+    localStorage.setItem(LF,fam);
+    famId=fam;
+    const ref=F.doc(db,'families',fam);
+    let namesChecked=fresh,seenFirst=false;
+    extraSave=(path,val)=>F.updateDoc(ref,new F.FieldPath(...path),val===undefined?F.deleteField():val);
+    dealsLoad=async()=>{const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'deals',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));dealData=got.filter(Boolean);if(sheetKind==='deals')renderSheet()};
+    stop=F.onSnapshot(ref,{includeMetadataChanges:true},d=>{
+      if(!d.exists()){if(!d.metadata.fromCache){localStorage.removeItem(LF);setSync('err')}return}
+      const v=d.data()||{};
+      famNames=v.names||{};famAreas=v.areas||{};
+      if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)F.updateDoc(ref,{['names.'+me]:name}).catch(()=>{})}
+      const src=v.items||{},next={};
+      Object.keys(src).forEach(id=>{const it=src[id];if(it&&it.n)next[id]=clean({...it,id})});
+      for(const id of pend.keys()){if(items[id])next[id]=items[id];else delete next[id]}
+      const fresh1=!d.metadata.fromCache&&!d.metadata.hasPendingWrites;
+      if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
+      if(fresh1)seenFirst=true;
+      items=next;persistLocal();
+      extra={lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
+      try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
+      if(sheetKind&&sheetKind!=='scan')renderSheet();
+      fdoc=ref;
+      col={doc:id=>({
+        set:val=>F.updateDoc(ref,new F.FieldPath('items',id),val),
+        delete:()=>F.updateDoc(ref,new F.FieldPath('items',id),F.deleteField())})};
+      const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';showArea();
+      setSync(d.metadata.fromCache?'local':'ok');render();
+      for(const id of pend.keys())flush(id);
+    },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF)}setSync('err')});
+    usr={profiles:async ids=>{const o={};ids.forEach(i=>o[i]={name:famNames[i]});return o}};
+    areaDoc={set:val=>F.updateDoc(ref,new F.FieldPath('areas',me),val)};
+    ['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=false);
+    render();
+  });
+})();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+// Service worker: lets the app open without internet and install to the home screen.
+const V = 'shop-v4';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+const STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  const same = u.origin === self.location.origin;
+  if (same && (r.mode === 'navigate' || /\.(html|js)$/.test(u.pathname) || u.pathname.endsWith('/'))) {
+    // App files: network first so updates arrive, cache when offline.
+    e.respondWith(fetch(r).then(res => {
+      const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)); return res;
+    }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
+    return;
+  }
+  if (same || (STATIC_HOSTS.includes(u.hostname) && (u.hostname !== 'www.gstatic.com' || u.pathname.startsWith('/firebasejs/')))) {
+    // Icons, fonts, Firebase library: cache first, refresh in background.
+    e.respondWith(caches.open(V).then(c => c.match(r).then(m => {
+      const net = fetch(r).then(res => { if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res; });
+      return m || net;
+    })));
+  }
+});
+
+// Tapping an alert opens the app.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(cs => {
+    for (const c of cs) if ('focus' in c) return c.focus();
+    return self.clients.openWindow('./');
+  }));
+});
