@@ -23,8 +23,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-      - run: pip install -q il-supermarket-scraper firebase-admin
+          python-version: "3.13"
+      - run: pip install -q "il-supermarket-scraper==1.0.8" firebase-admin
       - run: python scripts/prices.py
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
