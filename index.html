@@ -99,7 +99,7 @@ h2{font-family:'Varela Round',Rubik,sans-serif;font-size:25px;font-weight:400;ma
 .tile:hover{border-color:color-mix(in srgb,var(--cc) 45%,transparent)}
 .ph{width:72px;height:72px;border-radius:20px;overflow:hidden;display:grid;place-items:center;font-size:46px}
 .ph .emo{display:block}
-.art{width:84%;height:84%;display:block}
+.art{width:88%;height:88%;display:block}.mart{width:1.4em;height:1.4em;vertical-align:-.35em;display:inline-block}
 .cat.edit .tile{border-style:dashed;color:var(--ink);text-decoration:none}
 .gl{font-size:12px;color:var(--mut)}
 .links{display:flex;gap:14px;flex-wrap:wrap}
@@ -716,6 +716,7 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
 </nav>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">ביטול</button></div>
 
+<script src="art.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module">
 {
@@ -781,9 +782,19 @@ function picOf(p){
   if(String(p.id).startsWith('c-')){const g=guessP(p.n);if(g)return g.e}
   return p.e;
 }
+/* drawing for a product (art.js): its own, or for a typed item the one its name suggests */
+function artKey(p){
+  const A=window.ART;if(!A)return null;
+  let k=String(p.id||'');
+  if(k.startsWith('c-')){const g=guessP(p.n);k=g&&g.id?g.id:''}
+  k=k.replace(/^p-/,'');return A.has(k)?k:null;
+}
+function miniPic(p){const k=artKey(p);return k?`<svg class="mart" viewBox="0 0 64 64" aria-hidden="true"><use href="#a-${k}"/></svg>`:`<span class="emo">${esc(String(p.e).startsWith('svg:')?(CAT[p.c]||CAT.pantry).e:p.e)}</span>`}
 function picHTML(p){
   const ph=photos[p.id];
   if(ph&&ph.aid)return `<img src="/_blob/${encodeURIComponent(ph.aid)}" alt="" loading="lazy">`;
+  const k=artKey(p);
+  if(k)return `<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><use href="#a-${k}"/></svg>`;
   const e=String(picOf(p));
   const m=/^svg:([a-z]{2})$/.exec(e);
   return m?`<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><use href="#s-${m[1]}"/></svg>`:`<span class="emo">${esc(e)}</span>`;
@@ -1271,7 +1282,7 @@ function runningOut(){
 }
 function outBox(){
   const o=runningOut();if(!o.length)return'';
-  return `<div class="outbox"><b>🔮 אולי נגמר?</b><small>לפי הקצב שבו אתם קונים</small><div class="outs">${o.map(v=>`<span class="outc" style="--cc:${(CAT[v.c]||CAT.pantry).c}"><button class="outadd" data-out="${esc(v.id)}" aria-label="הוספת ${esc(v.n)}"><span class="emo">${esc(String(v.e).startsWith('svg:')?(CAT[v.c]||CAT.pantry).e:v.e)}</span> ${esc(v.n)} <small>כל ${v.days} ימים</small> +</button><button class="outx" data-outx="${esc(v.id)}" aria-label="לא עכשיו: ${esc(v.n)}">✕</button></span>`).join('')}</div></div>`;
+  return `<div class="outbox"><b>🔮 אולי נגמר?</b><small>לפי הקצב שבו אתם קונים</small><div class="outs">${o.map(v=>`<span class="outc" style="--cc:${(CAT[v.c]||CAT.pantry).c}"><button class="outadd" data-out="${esc(v.id)}" aria-label="הוספת ${esc(v.n)}">${miniPic(v)} ${esc(v.n)} <small>כל ${v.days} ימים</small> +</button><button class="outx" data-outx="${esc(v.id)}" aria-label="לא עכשיו: ${esc(v.n)}">✕</button></span>`).join('')}</div></div>`;
 }
 $('list').addEventListener('click',e=>{
   const a=e.target.closest('[data-out]'),x=e.target.closest('[data-outx]');
