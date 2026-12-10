@@ -493,7 +493,7 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .ntog .sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
 .ntog .sw i{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
 .ntog[aria-pressed=true] .sw{background:#1f8a4c}.ntog[aria-pressed=true] .sw i{inset-inline-start:21px}
-.tile .sub{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);color:var(--ink);display:grid;place-items:center;font-size:18px;font-weight:700;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tile.lp{transform:scale(.92);transition:transform .45s}
 </style>
 </head>
 <body data-view="list">
@@ -856,7 +856,7 @@ function renderTiles(){
     const it=items[p.id];
     const cc=(CAT[p.c]||CAT.pantry).c;
     if(editMode)return `<a class="tile" style="--cc:${cc}" href="${esc(gUrl(p.n))}" target="_blank" rel="noopener" aria-label="חיפוש תמונה של ${esc(p.n)} בגוגל"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b><span class="gl">תמונות בגוגל ↗</span></a>`;
-    return `<button class="tile${it?' in':''}" style="--cc:${cc}" data-add="${esc(p.id)}" aria-label="הוספת ${esc(p.n)}"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b>${it?`<span class="bd">${it.q}</span><span class="sub" role="button" tabindex="0" data-sub="${esc(p.id)}" aria-label="פחות ${esc(p.n)}">−</span>`:''}</button>`;
+    return `<button class="tile${it?' in':''}" style="--cc:${cc}" data-add="${esc(p.id)}" aria-label="הוספת ${esc(p.n)}"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b>${it?`<span class="bd">${it.q}</span>`:''}</button>`;
   }).join('')||'';
   const exact=list.some(p=>p.n===q);
   $('custom').classList.toggle('on',!!q&&!exact);
@@ -887,7 +887,13 @@ $('list').addEventListener('click',e=>{
   else if(b.dataset.go)view('cat');
 });
 $('chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;curCat=b.dataset.cat;$('q').value='';renderChips();renderTiles()});
-$('tiles').addEventListener('click',e=>{const sb=e.target.closest('[data-sub]');if(sb){e.stopPropagation();setQ(sb.dataset.sub,-1);return}const b=e.target.closest('[data-add]');if(!b)return;const p=PROD[b.dataset.add]||items[b.dataset.add];if(!p)return;const prev=items[p.id]?{...items[p.id]}:{id:p.id,_del:true};add(p);const it=items[p.id];if(it&&!dietIssues(it).length){lastUndo=[prev];toast(prev._del?`➕ ${it.n} נוסף`:`➕ ${it.n}: עכשיו ${fmtQ(it)}`)}else lastUndo=null});
+// long press on a picked product removes it from the list (with undo)
+let lpT=0,lpFired=false;
+$('tiles').addEventListener('pointerdown',e=>{lpFired=false;const b=e.target.closest('[data-add]');if(!b||!items[b.dataset.add])return;b.classList.add('lp');
+  lpT=setTimeout(()=>{b.classList.remove('lp');lpFired=true;const id=b.dataset.add;if(navigator.vibrate)navigator.vibrate(30);remove([id],`${items[id].n} הוסר מהרשימה`)},550)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>$('tiles').addEventListener(t,e=>{clearTimeout(lpT);document.querySelectorAll('.tile.lp').forEach(x=>x.classList.remove('lp'))}));
+$('tiles').addEventListener('contextmenu',e=>{if(e.target.closest('[data-add]'))e.preventDefault()});
+$('tiles').addEventListener('click',e=>{if(lpFired){lpFired=false;return}const b=e.target.closest('[data-add]');if(!b)return;const p=PROD[b.dataset.add]||items[b.dataset.add];if(!p)return;const prev=items[p.id]?{...items[p.id]}:{id:p.id,_del:true};add(p);const it=items[p.id];if(it&&!dietIssues(it).length){lastUndo=[prev];toast(prev._del?`➕ ${it.n} נוסף`:`➕ ${it.n}: עכשיו ${fmtQ(it)}`)}else lastUndo=null});
 $('editPh').addEventListener('click',()=>{editMode=!editMode;$('editPh').setAttribute('aria-pressed',editMode);$('catPane').classList.toggle('edit',editMode);$('cnote').textContent=editMode?'לחיצה על מוצר פותחת חיפוש תמונות שלו בגוגל, כדי לראות איך הוא נראה. לחיצה נוספת על "חיפוש תמונות" מחזירה להוספה לרשימה.':'לחיצה על מוצר מוסיפה אותו לרשימה. לחיצה נוספת מגדילה את הכמות. לחיצה על התמונה ברשימה פותחת תמונות אמיתיות של המוצר בגוגל.';renderTiles()});
 $('q').addEventListener('input',renderTiles);
 $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
