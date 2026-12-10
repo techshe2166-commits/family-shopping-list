@@ -422,6 +422,8 @@ async def main():
                 log("  could not read previous data", e)
         for chain, heb in CHAINS:
             st = pick_store(stores[chain], a["area"])
+            near = [x for x in stores[chain] if norm(a["area"]) in norm(x["city"] + " " + x["name"] + " " + x["addr"])]
+            log(f"  {heb} branches here:", " | ".join(f'{x["id"]} {x["name"]} / {x["addr"]} / {x["city"]}' for x in near[:12]))
             if not st:
                 log(f"  {heb}: no branch in area")
                 continue
