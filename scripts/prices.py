@@ -154,6 +154,24 @@ async def products_of(chain, store):
     return prods
 
 
+def multi_buy(desc, k, reg):
+    """(quantity, total price) of a deal, e.g. "3 ב-100" -> (3, 100.0)."""
+    m = re.search(r"(\d+)\s*(?:יח'?|יחידות)?\s*ב\s*[-־]?\s*(\d+(?:\.\d+)?)", norm(desc).replace(" ש ח", "").replace("₪", ""))
+    if m and 1 < int(m.group(1)) <= 20:
+        return int(m.group(1)), float(m.group(2))
+    q = int(num(k.get("minqty")) or 1) or 1
+    per = num(k.get("discountedpricepermipuy"))
+    tot = num(k.get("discountedprice"))
+    if per and per > 0:
+        return q, per * q
+    if tot and tot > 0:
+        # some chains give the total for the whole bundle, others the price per unit
+        if q > 1 and reg and tot > reg * 1.05:
+            return q, tot
+        return q, tot * q if q > 1 else tot
+    return q, None
+
+
 async def promos_of(chain, store, products, wanted=()):
     folder = await fetch(chain, ["PROMO_FULL_FILE"], store_id=int(store["id"]))
     out = []
@@ -166,10 +184,19 @@ async def promos_of(chain, store, products, wanted=()):
             names = [products[c]["n"] for c in codes if c in products][:3]
             if not names:
                 continue
-            price = num(k.get("discountedprice"))
-            out.append({"n": names[0], "desc": k["promotiondescription"][:80],
-                        "price": price if price and price > 0 else None,
-                        "until": (k.get("promotionenddate") or "")[:10]})
+            desc = k["promotiondescription"]
+            reg = next((products[c]["p"] for c in codes if c in products), None)
+            qty, total = multi_buy(desc, k, reg)
+            d = {"n": names[0], "desc": desc[:80], "until": (k.get("promotionenddate") or "")[:10]}
+            if total:
+                d["price"] = round(total, 2)
+                if qty > 1:
+                    d["qty"] = qty
+                    d["each"] = round(total / qty, 2)
+                if reg and reg > (total / qty) * 1.01:
+                    d["reg"] = reg
+                    d["save"] = round(100 * (1 - (total / qty) / reg))
+            out.append(d)
         if out:
             break
     stems = [[stem(w) for w in norm(n).split() if w not in STOP] for n in wanted]
@@ -260,8 +287,9 @@ def load_families():
         often = [b.get("n") for b in (v.get("buys") or {}).values()
                  if isinstance(b, dict) and b.get("n") and len(b.get("d") or []) >= 2]
         keys = {area_key(c) for c in cities if area_key(c)}
+        push = {u: (p or {}).get("tok") for u, p in (v.get("push") or {}).items() if isinstance(p, dict) and (p or {}).get("tok")}
         fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often),
-                     "alerts": v.get("dealAlerts") or {}})
+                     "alerts": v.get("dealAlerts") or {}, "push": push})
         for c in cities:
             if area_key(c):
                 a = by_area.setdefault(area_key(c), {"area": c.strip(), "items": dict(COMMON)})
@@ -282,6 +310,33 @@ def changed(db, col, key, doc):
 
 def words_of(n):
     return [stem(w) for w in norm(n).split() if w not in STOP]
+
+
+def send_push(db, f, deals):
+    """Phone alert even when the app is closed (FCM is free on the Spark plan)."""
+    from firebase_admin import messaging
+    d = deals[0]
+    if d.get("qty") and d.get("price"):
+        what = f"{d['qty']} ב־{d['price']:g} ₪"
+    else:
+        what = d["desc"][:50]
+    save = f" · חיסכון {d['save']}%" if (d.get("save") or 0) >= 5 else ""
+    more = f" ועוד {len(deals) - 1}" if len(deals) > 1 else ""
+    title = f"🏷️ מבצע על {d['n'][:30]}"
+    body = f"{what}{save} ב{d['store']}{more}"
+    dead = []
+    for uid, tok in f["push"].items():
+        try:
+            messaging.send(messaging.Message(token=tok, webpush=messaging.WebpushConfig(
+                notification=messaging.WebpushNotification(title=title, body=body, icon="icons/icon-192.png", tag="shop-deal"),
+                fcm_options=messaging.WebpushFCMOptions(link="https://techshe2166-commits.github.io/family-shopping-list/"))))
+        except Exception as e:
+            log("  push failed:", type(e).__name__)
+            if "NotRegistered" in type(e).__name__ or "Unregistered" in type(e).__name__ or "not-registered" in str(e).lower():
+                dead.append(uid)
+    if dead:
+        from firebase_admin import firestore
+        db.collection("families").document(f["id"]).update({f"push.{u}": firestore.DELETE_FIELD for u in dead})
 
 
 def agent(db, fams, area_deals, today_iso):
@@ -305,11 +360,14 @@ def agent(db, fams, area_deals, today_iso):
             if key in alerts:
                 continue
             cur = best.get(hit)
-            score = (d.get("price") is not None, d.get("until") or "")
+            score = (d.get("save") or 0, d.get("price") is not None, d.get("until") or "")
             if cur is None or score > cur[0]:
                 best[hit] = (score, key, d)
+        added = []
         for hit, (_, key, d) in list(best.items())[:5]:
+            added.append(d)
             alerts[key] = {"v": 2, "for": hit, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
+                           "qty": d.get("qty"), "each": d.get("each"), "reg": d.get("reg"), "save": d.get("save"),
                            "store": d["store"], "branch": d.get("branch", ""), "until": d.get("until", ""), "t": now}
         if len(alerts) > 20:
             alerts = dict(sorted(alerts.items(), key=lambda kv: -(kv[1].get("t") or 0))[:20])
@@ -318,6 +376,8 @@ def agent(db, fams, area_deals, today_iso):
             log(f"  family {f['id'][:4]}…: {new} new deal alert(s)")
             if db is not None and not DRY:
                 db.collection("families").document(f["id"]).update({"dealAlerts": alerts})
+                if added and f.get("push"):
+                    send_push(db, f, added)
 
 
 async def main():

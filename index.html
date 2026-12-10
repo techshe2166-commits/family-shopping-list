@@ -487,6 +487,8 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .dcount{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#e2392c;color:#fff;font-size:12px;padding:0 5px;margin-inline-start:4px}
 .agent{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}.agent>b{display:block;font-size:16px}.agent>small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
 .xrow.newd{box-shadow:inset 4px 0 0 #e2392c}
+.save{display:inline-block;background:#1f8a4c;color:#fff;border-radius:8px;padding:0 6px;font-weight:700;font-size:12px}
+.inote{display:block;color:var(--mut);font-size:13px;font-style:italic}
 </style>
 </head>
 <body data-view="list">
@@ -745,7 +747,7 @@ const gUrl=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
 const pend=new Map();
 
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
-function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{})}}
+function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{})}}
 function sched(id){
   persistLocal();
   clearTimeout(pend.get(id));
@@ -758,8 +760,9 @@ async function flush(id){
   try{ if(it) await col.doc(id).set(clean(it)); else await col.doc(id).delete(); setSync('ok') }
   catch(e){setSync(readOnly?'ro':'err')}
 }
+addEventListener('offline',()=>{if(usr)setSync('off')});addEventListener('online',()=>{if(usr)setSync('wait')});
 function setSync(s){
-  $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
+  $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',off:'📴 אין רשת. הכול נשמר בטלפון ויישלח לבד כשהרשת תחזור',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
 }
 
 const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['שזיף',{e:'🍑',c:'fruit'}],['עגבני',PROD['p-tomato']],['שניצל',PROD['p-chicken']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['סלמון',PROD['p-fish']],['טונה',PROD['p-cans']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']]]).sort((a,b)=>b[0].length-a[0].length);
@@ -785,7 +788,7 @@ function add(p,q){
 }
 function setQ(id,dq){const it=items[id];if(!it)return;it.u=it.u||defUnit(it.id,it.n);it.q=fixQ(it.q+dq*stepOf(it),it.u);sched(id);render()}
 function cycleU(id){const it=items[id];if(!it)return;const order=['u','kg','pk'];const nu=order[(order.indexOf(uOf(it))+1)%3];it.q=nu==='kg'?1:fixQ(it.q,nu);it.u=nu;sched(id);render()}
-function toggle(id){const it=items[id];if(!it)return;it.d=!it.d;sched(id);render()}
+function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it.d;sched(id);lastUndo=[prev];render();toast(it.d?`✓ ${it.n} בעגלה`:`${it.n} חזר לרשימה`)}
 function remove(ids,msg){
   const gone=ids.map(id=>items[id]).filter(Boolean);
   if(!gone.length)return;
@@ -823,7 +826,7 @@ function render(){
       return `<div class="grp" style="--cc:${c.c}"><h3 class="gh"><span class="emo">${c.e}</span>${c.n}${left?`<span class="cnt">${left}</span>`:''}</h3>`+g.map(i=>`
       <div class="row${i.d?' done':''}">
         <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
-        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
+        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
         <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="פחות">−</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
         <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
       </div>`).join('')+'</div>';
@@ -868,6 +871,7 @@ function view(v){
 $('ccat').innerHTML=CATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
 $('ccat').addEventListener('change',()=>$('ccat').dataset.touched='1');
 $('list').addEventListener('click',e=>{
+  const nb=e.target.closest('[data-note]');if(nb){const it=items[nb.dataset.note];if(!it)return;const v=prompt('הערה ל'+it.n+' (מותג, גודל, כמה בדיוק):',it.note||'');if(v===null)return;const prev={...it};if(v.trim())it.note=v.trim().slice(0,80);else delete it.note;sched(it.id);lastUndo=[prev];render();toast(v.trim()?'ההערה נשמרה':'ההערה נמחקה');return}
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t)toggle(b.dataset.t);
   else if(b.dataset.q)setQ(b.dataset.q,+b.dataset.d);
@@ -919,15 +923,19 @@ $('tCat').addEventListener('click',()=>view('cat'));
 const XKEY='shoplist.extra';
 let extra={lists:{},order:[],hist:{},codes:{}};
 try{Object.assign(extra,JSON.parse(localStorage.getItem(XKEY)||'{}'))}catch(e){}
-let extraSave=null,dealsLoad=null,dealData=null;
+let extraSave=null,dealsLoad=null,dealData=null,enablePush=async()=>{};
 // deals agent: alerts the nightly/hourly job leaves in the family doc
 let dealAlerts={},dealsFirst=true;const DSEEN='shoplist.dealSeen';
 const dealSeen=()=>+localStorage.getItem(DSEEN)||0;
+function dealLine(a){const q=+a.qty||0;let x=q>1&&a.price?'':esc(a.desc||'');
+  if(q>1&&a.price)x+=`<b>${q} ב־${fmt(+a.price)}</b> (${fmt(+a.each||a.price/q)} ליח׳${a.reg?` במקום ${fmt(+a.reg)}`:''})`;else if(a.price)x+=' · '+fmt(+a.price)+(a.reg?` במקום ${fmt(+a.reg)}`:'');
+  if(a.save>=5)x+=` <span class="save">חיסכון ${a.save}%</span>`;
+  return x+` · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${a.until?' · עד '+esc(a.until):''}`}
 function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length;
   $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
 function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
   const fresh=Object.entries(dealAlerts).filter(([k,a])=>!before[k]&&(a.t||0)>dealSeen());
-  if(!dealsFirst&&fresh.length){const a=fresh[0][1];const body=`${a.n}: ${a.desc}${a.price?' · '+fmt(+a.price):''} · ${a.store}`;
+  if(!dealsFirst&&fresh.length){const a=fresh[0][1];const body=`${a.n}: ${(+a.qty>1&&a.price)?a.qty+' ב־'+fmt(+a.price):a.desc}${a.save>=5?' · חיסכון '+a.save+'%':''} · ${a.store}`;
     lastUndo=null;toast('🏷️ מבצע על '+(a.for||a.n)+' ב'+a.store);
     if(document.hidden&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker.ready.then(r=>r.showNotification('🏷️ נמצא מבצע',{body,tag:'shop-deal',icon:'icons/icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
   dealsFirst=false;dealBadge()}
@@ -990,13 +998,13 @@ function renderSheet(){
   if(sheetKind==='deals'){
     const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0));
     const seen=dealSeen();try{localStorage.setItem(DSEEN,String(Date.now()))}catch(e){}setTimeout(dealBadge,0);
-    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${esc(a.desc||'')}${a.price?' · '+fmt(+a.price):''} · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${a.until?' · עד '+esc(a.until):''}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div><h3 class="xh">כל המבצעים באזור</h3>`;
+    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div><h3 class="xh">כל המבצעים באזור</h3>`;
     if(dealData===null){el.innerHTML=agentBox+'<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
     const mine=new Set(Object.values(items).map(i=>i.n));
     const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>all.push({...d,area:z.area})));
     const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
     all.sort((a,b)=>hit(b)-hit(a));
-    el.innerHTML=agentBox+(all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${esc(d.desc||'')}${d.price?' · '+fmt(+d.price):''} · ${esc(d.store||'')}${d.branch?' '+esc(d.branch):''}${d.until?' · עד '+esc(d.until):''}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
+    el.innerHTML=agentBox+(all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
       :`<p class="note">עוד אין מבצעים להצגה. הם מתעדכנים כאן אוטומטית כל שעה, לפי האזור שכל אחד בחר ב"📍 האזור שלי".</p>`);
     return;
   }
@@ -1143,9 +1151,9 @@ function bellState(){
   b.textContent=Notification.permission==='granted'?'🔔 התראות פועלות':'🔔 הפעלת התראות';
 }
 $('bellBtn').addEventListener('click',async()=>{
-  if(Notification.permission==='granted'){lastUndo=null;toast('תקבלו התראה כשמישהו מהמשפחה מוסיף מוצר, כל עוד האפליקציה פתוחה ברקע');return}
+  if(Notification.permission==='granted'){lastUndo=null;toast(window.FIREBASE_VAPID?'תקבלו התראה על מבצעים גם כשהאפליקציה סגורה, ועל מוצרים חדשים כשהיא פתוחה ברקע':'תקבלו התראה כשמישהו מהמשפחה מוסיף מוצר, כל עוד האפליקציה פתוחה ברקע');enablePush();return}
   try{await Notification.requestPermission()}catch(e){}
-  bellState();
+  bellState();enablePush();
 });
 async function notifyAdded(list){
   if(!list.length)return;
@@ -1567,6 +1575,14 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     const ref=F.doc(db,'families',fam);
     let namesChecked=fresh,seenFirst=false;
     extraSave=(path,val)=>F.updateDoc(ref,new F.FieldPath(...path),val===undefined?F.deleteField():val);
+    // phone alerts when the app is closed: register this device with Firebase Cloud Messaging
+    enablePush=async()=>{
+      const vk=window.FIREBASE_VAPID;if(!vk||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
+      try{const M=await import(FB+'firebase-messaging.js');if(!(await M.isSupported()))return;
+        const tok=await M.getToken(M.getMessaging(app),{vapidKey:vk,serviceWorkerRegistration:await navigator.serviceWorker.ready});
+        if(tok&&localStorage.getItem('shoplist.push')!==tok){await F.updateDoc(ref,new F.FieldPath('push',me),{tok,t:Date.now()});localStorage.setItem('shoplist.push',tok)}
+      }catch(e){console.warn('push',e)}};
+    enablePush();
     dealsLoad=async()=>{const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'deals',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));dealData=got.filter(Boolean);if(sheetKind==='deals')renderSheet()};
     stop=F.onSnapshot(ref,{includeMetadataChanges:true},d=>{
       if(!d.exists()){if(!d.metadata.fromCache){localStorage.removeItem(LF);setSync('err')}return}
@@ -1590,7 +1606,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
         set:val=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
         delete:()=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
       const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';showArea();
-      setSync(d.metadata.fromCache?'local':'ok');render();
+      setSync(!navigator.onLine?'off':d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
     },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF)}setSync('err')});
     usr={profiles:async ids=>{const o={};ids.forEach(i=>o[i]={name:famNames[i]});return o}};

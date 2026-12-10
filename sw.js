@@ -1,5 +1,5 @@
 // Service worker: lets the app open without internet and install to the home screen.
-const V = 'shop-v19';
+const V = 'shop-v20';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -29,6 +29,15 @@ self.addEventListener('fetch', e => {
       return m || net;
     })));
   }
+});
+
+// Alerts sent by the deals agent (Firebase Cloud Messaging), even when the app is closed.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = {notification: {body: e.data && e.data.text()}}; }
+  const n = d.notification || d.data || {};
+  e.waitUntil(self.registration.showNotification(n.title || 'רשימת הקניות', {
+    body: n.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: n.tag || 'shop-push', lang: 'he', dir: 'rtl'}));
 });
 
 // Tapping an alert opens the app.

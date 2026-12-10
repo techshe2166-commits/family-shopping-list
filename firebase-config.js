@@ -7,3 +7,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "125025201843",
   appId: "1:125025201843:web:01e1b8db60f7d489aa0ac6"
 };
+
+// מפתח ציבורי להתראות לטלפון (Cloud Messaging > Web Push certificates). ריק = כבוי.
+window.FIREBASE_VAPID = "";
