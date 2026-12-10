@@ -499,8 +499,9 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 </style>
 <style>
 /* ===== Home screen, grouped ☰ menu, settings screen ===== */
-.tabs{grid-template-columns:repeat(3,1fr)!important}
-.tabs button{font-size:15px!important;gap:5px!important;white-space:nowrap}
+.tabs{grid-template-columns:repeat(4,1fr)!important}
+.tabs button{font-size:13px!important;gap:1px!important;white-space:nowrap;flex-direction:column!important;height:56px!important;line-height:1.15;padding:0 2px!important}
+.tabs button .emo{font-size:20px}
 body[data-view=home]>header,body[data-view=home] #listPane,body[data-view=home] #catPane{display:none}
 body:not([data-view=home]) #homePane{display:none}
 #homePane{grid-column:1/-1;max-width:640px;width:100%;margin:0 auto;padding-top:max(0px,env(safe-area-inset-top))}
@@ -797,9 +798,10 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
 </main>
 
 <nav class="tabs" aria-label="תצוגה">
-  <button id="tHome" aria-pressed="false" aria-label="מסך הבית"><span class="emo">🏠</span> בית</button>
-  <button id="tList" aria-pressed="true" aria-label="הרשימה"><span class="emo">📝</span> הרשימה <span id="tCount"></span></button>
-  <button id="tCat" aria-pressed="false">+ הוספה</button>
+  <button id="tHome" aria-pressed="false"><span class="emo">🏠</span><span>בית</span></button>
+  <button id="tList" aria-pressed="true"><span class="emo">📝</span><span>הרשימה <span id="tCount"></span></span></button>
+  <button id="tCat" aria-pressed="false"><span class="emo">➕</span><span>הוספה</span></button>
+  <button id="tPrice" aria-pressed="false"><span class="emo">💰</span><span>מחירים</span></button>
 </nav>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">ביטול</button></div>
 
@@ -1000,7 +1002,7 @@ $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
 $('cadd').addEventListener('click',addCustom);
 $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
 $('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
-let priceData=[];
+let priceData=[],pricesLoading=true;
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function viewZ(z){
   const st=Array.isArray(z.stores)?z.stores:[],its=Array.isArray(z.items)?z.items:[];
@@ -1016,7 +1018,8 @@ function viewZ(z){
 let priceView=[];
 function renderPrices(){
   const el=$('prices');
-  if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל שעה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
+  if(!priceData.length&&pricesLoading){el.innerHTML='<p class="note">טוען את המחירים האחרונים…</p>';return}
+  if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל שעה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, היכנסו ל־☰ ← ⚙️ הגדרות ← אזור חיפוש, וכתבו עיר או שכונה.</p>`;return}
   priceView=priceData.map(viewZ);
   el.innerHTML=priceView.map(z=>{
     const st=Array.isArray(z.stores)?z.stores:[];
@@ -1658,8 +1661,7 @@ function renderHome(){
   const myN=firstName(famN[me]);
   const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0))[0];
   const nd=newDeals();
-  el.innerHTML=`<div class="htop"><div class="hi"><h1 id="hmH">${greet()}${myN?', '+esc(myN):''} <span class="emo">👋</span></h1><small>${esc($('h1t').textContent)}</small></div>${avHTML('avs')}
-    <button class="hmenu${nd?' dot':''}" data-h="menu" type="button" aria-label="תפריט"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  el.innerHTML=`<div class="htop"><button class="hmenu${nd?' dot':''}" data-h="menu" type="button" aria-label="תפריט"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="hi"><h1 id="hmH">${greet()}${myN?', '+esc(myN):''} <span class="emo">👋</span></h1><small>${esc($('h1t').textContent)}</small></div>${avHTML('avs')}</div>
   <div class="hero"><div class="ht"><h2><span class="emo">${esc(cur.e)}</span> ${esc(cur.n)}</h2>${cs.length>1?`<span class="hc">עגלה ${ci+1} מתוך ${cs.length}</span>`:''}</div>
     <p>${all.length?`${all.length} מוצרים · ${done} כבר בעגלה`:'הרשימה ריקה. מה צריך לקנות?'}</p>
     ${all.length?`<div class="hbar"><i style="width:${done/all.length*100}%"></i></div>`:''}
@@ -1675,7 +1677,7 @@ function renderHome(){
 $('homePane').addEventListener('click',e=>{
   const c=e.target.closest('[data-hcart]');if(c){switchCart(c.dataset.hcart);return}
   const t=e.target.closest('[data-ht]');
-  if(t){const k=t.dataset.ht;if(k==='prices'){view('list');togglePrices(true)}else{view('list');openSheet(k)}return}
+  if(t){const k=t.dataset.ht;if(k==='prices'){view('list');openPrices()}else{view('list');openSheet(k)}return}
   const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h;
   if(k==='menu')openDrawer();
   else if(k==='list')$('tList').click();
@@ -1686,8 +1688,12 @@ $('homePane').addEventListener('click',e=>{
   else if(k==='newcart'){openDrawer();$('addCartBtn').click()}
 });
 const _view=view;
-view=function(v){_view(v);$('tHome').setAttribute('aria-pressed',v==='home');if(v==='home')renderHome()};
+view=function(v){_view(v);$('tHome').setAttribute('aria-pressed',v==='home');if(v==='home')renderHome();if(typeof tabState==='function')tabState()};
 $('tHome').addEventListener('click',()=>{closeSheet();togglePrices(false);closeDrawer();view('home')});
+function openPrices(){if($('pricePane').hidden)$('priceBtn').click();else togglePrices(true)}
+$('tPrice').addEventListener('click',()=>{closeSheet();closeDrawer();if(document.body.dataset.view!=='list')view('list');openPrices()});
+function tabState(){const pr=!$('pricePane').hidden,v=document.body.dataset.view;$('tPrice').setAttribute('aria-pressed',pr);$('tList').setAttribute('aria-pressed',v==='list'&&!pr)}
+const _tp=togglePrices;togglePrices=function(o){_tp(o);tabState()};
 const _renderH=render;render=function(){_renderH();renderHome();renderSet()};
 const _dealB=dealBadge;dealBadge=function(){_dealB();iconize(document.querySelector('#drawer [data-sheet="deals"]'));renderHome()};
 
@@ -1767,11 +1773,11 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   // Economy (free Firebase plan): the whole family list lives in ONE document,
   // so opening the app costs 1 read and each change costs 1 write.
   const cfg=window.FIREBASE_CONFIG;
-  if(!cfg||!cfg.apiKey){setSync('local');return}
+  if(!cfg||!cfg.apiKey){setSync('local');pricesLoading=false;return}
   const FB='https://www.gstatic.com/firebasejs/10.14.1/';
   let A,Au,F;
   try{[A,Au,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')])}
-  catch(e){setSync('local');return}
+  catch(e){setSync('local');pricesLoading=false;return}
   const app=A.initializeApp(cfg);
   const auth=Au.getAuth(app);
   let db;
@@ -1804,10 +1810,11 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   let pricesAt=0;
   $('priceBtn').addEventListener('click',async()=>{
     if(!fdoc||Date.now()-pricesAt<5*60e3)return;
-    pricesAt=Date.now();
+    pricesAt=Date.now();pricesLoading=true;
     const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];
     const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'prices',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));
-    priceData=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
+    const fresh=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
+    if(fresh.length||!priceData.length)priceData=fresh;else pricesAt=0;pricesLoading=false;
     if(!$('pricePane').hidden)renderPrices();
   });
   Au.onAuthStateChanged(auth,async u=>{
