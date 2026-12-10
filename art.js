@@ -469,10 +469,13 @@ A.formula=lg('fm-b',0,0,1,0,'0 #ffffff','.6 #f6f2ea','1 #d8d2c4')+SH(12)+
 <rect x="21" y="12" width="22" height="6" rx="2" fill="#7ac0f2"/><path d="M21 14h22" stroke="#4a9ad8" stroke-width="1"/>
 <path d="M22 18h20v36q0 5-5 5H27q-5 0-5-5z" fill="url(#fm-b)" stroke="#d8d2c4" stroke-width=".6"/><path d="M22.5 30h19v24q0 4.5-4.5 4.5H27q-4.5 0-4.5-4.5z" fill="#fbf4e4"/>
 <g stroke="#9aa4b0" stroke-width="1"><path d="M36 24h6M38 30h4M36 36h6M38 42h4M36 48h6"/></g><path d="M25 21v32" stroke="#fff" stroke-width="2" opacity=".9" stroke-linecap="round"/>`;
-A.diapers=lg('dp-b',0,0,1,0,'0 #bfe6ff','1 #6ab4e8')+SH(24)+
-`<path d="M8 14h48v42H8z" fill="url(#dp-b)" rx="4"/><path d="M8 14h48l-3-4H11z" fill="#9ad2f6"/><path d="M26 10q6-6 12 0" stroke="#4a9ad8" stroke-width="2" fill="none"/>
-<path d="M18 24h28q2 0 2 3l-3 18q-1 4-6 4H25q-5 0-6-4l-3-18q0-3 2-3z" fill="#fff"/><path d="M18 24l3 9h22l3-9" fill="#e8f4fc"/>
-<path d="M16 26h6v4h-6zM42 26h6v4h-6z" fill="#7ac0f2"/><g fill="#ffd24a"><circle cx="28" cy="38" r="1.4"/><circle cx="34" cy="41" r="1.4"/><circle cx="38" cy="36" r="1.2"/></g><path d="M11 16v38" stroke="#fff" stroke-width="2" opacity=".5"/>`;
+A.diapers=lg('dp-b',0,0,1,0,'0 #ffffff','.6 #f4f7fa','1 #d2dae4')+lg('dp-w',0,0,0,1,'0 #e8f4fc','1 #c2def4')+SH(20,59)+
+`<path d="M8 14h48v9q-1 13-10 22-5 7-14 9-9-2-14-9-9-9-10-22z" fill="url(#dp-b)" stroke="#c8d2de" stroke-width=".8"/>
+<path d="M8 14h48v7H8z" fill="url(#dp-w)"/><path d="M8 16.5h48M8 19h48" stroke="#a8c8e8" stroke-width=".6" opacity=".8"/>
+<path d="M4 15h7v10H4q-1.5 0-1.5-1.5v-7Q2.5 15 4 15zM60 15h-7v10h7q1.5 0 1.5-1.5v-7Q61.5 15 60 15z" fill="#5aa8e8"/><path d="M5 18h4M5 21h4M55 18h4M55 21h4" stroke="#fff" stroke-width=".8" opacity=".7"/>
+<path d="M10 24q2 12 9 19M54 24q-2 12-9 19" stroke="#9ec8ec" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-dasharray="1.6 1.4"/>
+<path d="M22 26h20v12q-10 5-20 0z" fill="#fff6d0" opacity=".9"/><circle cx="29" cy="31" r="2.6" fill="#ffd24a"/><circle cx="35.5" cy="33" r="1.8" fill="#f6a0c8"/><path d="M27 29.6l.8-1.6M30.4 29.6l.6-1.6" stroke="#e8a80a" stroke-width=".8"/>
+<path d="M14 26q3 12 10 18" stroke="#fff" stroke-width="2" opacity=".9" fill="none" stroke-linecap="round"/>`;
 A.wipes=lg('wp-b',0,0,1,0,'0 #e6f7ee','1 #a6dcc0')+SH(25)+
 `<path d="M6 30q0-8 8-8h36q8 0 8 8v18q0 6-6 6H12q-6 0-6-6z" fill="url(#wp-b)"/>
 <rect x="18" y="20" width="28" height="12" rx="6" fill="#5ab88a"/><rect x="21" y="22.5" width="22" height="7" rx="3.5" fill="#3a9a6a"/>
