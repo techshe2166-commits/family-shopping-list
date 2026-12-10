@@ -298,7 +298,8 @@ def load_families():
         often = [b.get("n") for b in (v.get("buys") or {}).values()
                  if isinstance(b, dict) and b.get("n") and len(b.get("d") or []) >= 2]
         keys = {area_key(c) for c in cities if area_key(c)}
-        push = {u: (p or {}).get("tok") for u, p in (v.get("push") or {}).items() if isinstance(p, dict) and (p or {}).get("tok")}
+        push = {u: p.get("tok") for u, p in (v.get("push") or {}).items()
+                if isinstance(p, dict) and p.get("tok") and p.get("deals", True) is not False}
         fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often),
                      "alerts": v.get("dealAlerts") or {}, "push": push})
         for c in cities:

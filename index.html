@@ -489,6 +489,10 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .xrow.newd{box-shadow:inset 4px 0 0 #e2392c}
 .save{display:inline-block;background:#1f8a4c;color:#fff;border-radius:8px;padding:0 6px;font-weight:700;font-size:12px}
 .inote{display:block;color:var(--mut);font-size:13px;font-style:italic}
+.ntog{display:flex!important;justify-content:space-between;align-items:center;gap:10px}
+.ntog .sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
+.ntog .sw i{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
+.ntog[aria-pressed=true] .sw{background:#1f8a4c}.ntog[aria-pressed=true] .sw i{inset-inline-start:21px}
 </style>
 </head>
 <body data-view="list">
@@ -659,6 +663,7 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
   <p class="note">כל העגלות משותפות לכל המשפחה.</p>
   <div class="dsec">🛠️ כלים</div><div id="dTools"></div>
   <div class="dsec">⚙️ הגדרות ומשפחה</div><div id="dSet"></div><div class="dmore" id="dMore"></div>
+  <div class="dsec">🔔 התראות</div><div class="dmore" id="notifL"></div>
   <div class="dsec">🎨 עיצוב</div><div class="looks" id="looks" role="group" aria-label="עיצוב"></div>
 </aside>
 <div id="onb" role="dialog" aria-modal="true" aria-labelledby="obH" hidden><div class="obox"><button class="rm obskip" id="obSkip" type="button">דילוג</button><span class="emo" id="obE"></span><h2 id="obH"></h2><p id="obP"></p><div class="dots" id="obDots"></div><div class="obb"><button class="ghost" id="obBack" type="button">הקודם</button><button class="gbtn" id="obNext" type="button">הבא</button></div></div></div>
@@ -924,6 +929,10 @@ const XKEY='shoplist.extra';
 let extra={lists:{},order:[],hist:{},codes:{}};
 try{Object.assign(extra,JSON.parse(localStorage.getItem(XKEY)||'{}'))}catch(e){}
 let extraSave=null,dealsLoad=null,dealData=null,enablePush=async()=>{};
+const NPREF='shoplist.notif';let npref={fam:true,deals:true};try{npref={...npref,...JSON.parse(localStorage.getItem(NPREF)||'{}')}}catch(e){}
+function drawNotif(){const el=$('notifL');if(!el)return;el.innerHTML=[['fam','🆕 כשמישהו מהמשפחה מוסיף מוצר'],['deals','🏷️ מבצעים שהסוכן מוצא']].map(([k,t])=>`<button type="button" class="ntog" data-np="${k}" aria-pressed="${!!npref[k]}">${t}<span class="sw"><i></i></span></button>`).join('')}
+$('notifL').addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(!b)return;npref[b.dataset.np]=!npref[b.dataset.np];try{localStorage.setItem(NPREF,JSON.stringify(npref))}catch(x){}drawNotif();enablePush(true);if(npref[b.dataset.np]&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>{bellState();enablePush(true)})});
+drawNotif();
 // deals agent: alerts the nightly/hourly job leaves in the family doc
 let dealAlerts={},dealsFirst=true;const DSEEN='shoplist.dealSeen';
 const dealSeen=()=>+localStorage.getItem(DSEEN)||0;
@@ -935,7 +944,7 @@ function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSe
   $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
 function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
   const fresh=Object.entries(dealAlerts).filter(([k,a])=>!before[k]&&(a.t||0)>dealSeen());
-  if(!dealsFirst&&fresh.length){const a=fresh[0][1];const body=`${a.n}: ${(+a.qty>1&&a.price)?a.qty+' ב־'+fmt(+a.price):a.desc}${a.save>=5?' · חיסכון '+a.save+'%':''} · ${a.store}`;
+  if(!dealsFirst&&fresh.length&&npref.deals){const a=fresh[0][1];const body=`${a.n}: ${(+a.qty>1&&a.price)?a.qty+' ב־'+fmt(+a.price):a.desc}${a.save>=5?' · חיסכון '+a.save+'%':''} · ${a.store}`;
     lastUndo=null;toast('🏷️ מבצע על '+(a.for||a.n)+' ב'+a.store);
     if(document.hidden&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker.ready.then(r=>r.showNotification('🏷️ נמצא מבצע',{body,tag:'shop-deal',icon:'icons/icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
   dealsFirst=false;dealBadge()}
@@ -1156,7 +1165,7 @@ $('bellBtn').addEventListener('click',async()=>{
   bellState();enablePush();
 });
 async function notifyAdded(list){
-  if(!list.length)return;
+  if(!list.length||!npref.fam)return;
   const who=(usr&&list[0].by)?((await usr.profiles([list[0].by]))[list[0].by]||{}).name||'מישהו מהמשפחה':'מישהו מהמשפחה';
   const body=`${who} הוסיף/ה: ${list.map(i=>i.n).slice(0,6).join(', ')}`;
   if(!document.hidden){lastUndo=null;toast('🆕 '+body);return}
@@ -1576,11 +1585,12 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     let namesChecked=fresh,seenFirst=false;
     extraSave=(path,val)=>F.updateDoc(ref,new F.FieldPath(...path),val===undefined?F.deleteField():val);
     // phone alerts when the app is closed: register this device with Firebase Cloud Messaging
-    enablePush=async()=>{
+    enablePush=async(force)=>{
       const vk=window.FIREBASE_VAPID;if(!vk||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
       try{const M=await import(FB+'firebase-messaging.js');if(!(await M.isSupported()))return;
         const tok=await M.getToken(M.getMessaging(app),{vapidKey:vk,serviceWorkerRegistration:await navigator.serviceWorker.ready});
-        if(tok&&localStorage.getItem('shoplist.push')!==tok){await F.updateDoc(ref,new F.FieldPath('push',me),{tok,t:Date.now()});localStorage.setItem('shoplist.push',tok)}
+        const sig=tok+'|'+(npref.deals?1:0);
+        if(tok&&(force||localStorage.getItem('shoplist.push')!==sig)){await F.updateDoc(ref,new F.FieldPath('push',me),{tok,t:Date.now(),deals:!!npref.deals});localStorage.setItem('shoplist.push',sig)}
       }catch(e){console.warn('push',e)}};
     enablePush();
     dealsLoad=async()=>{const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'deals',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));dealData=got.filter(Boolean);if(sheetKind==='deals')renderSheet()};
