@@ -155,6 +155,13 @@ async def products_of(chain, store):
         if prods:
             break
     log(f"  {chain} {store['id']}: {len(prods)} products")
+    if not prods and DRY:
+        try:
+            scr = ScraperFactory.get(chain)(file_output=DiskFileOutput(os.path.join(WORK, chain, "diag")))
+            async for r in scr.scrape(files_types=["PRICE_FULL_FILE"], limit=5):
+                log("    diag:", str(r)[:200])
+        except Exception as e:
+            log("    diag failed", e)
     return prods
 
 
