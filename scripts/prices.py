@@ -414,6 +414,9 @@ async def main():
             for d in allp:
                 d.update(store=heb, branch=st["name"])
             area_deals.setdefault(key, []).extend(allp)
+            if DRY:
+                mb = [d for d in allp if d.get("qty")]
+                log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy, e.g.", json.dumps(mb[:4], ensure_ascii=False)[:600])
             deals.extend(allp[:40])
         if not cols:
             log("  no stores found for area; skipping")
