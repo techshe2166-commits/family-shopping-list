@@ -493,7 +493,6 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .ntog .sw{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}
 .ntog .sw i{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
 .ntog[aria-pressed=true] .sw{background:#1f8a4c}.ntog[aria-pressed=true] .sw i{inset-inline-start:21px}
-.qty button.qdel{font-size:15px}
 </style>
 </head>
 <body data-view="list">
@@ -834,7 +833,7 @@ function render(){
       <div class="row${i.d?' done':''}">
         <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
         <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
-        <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="${atMin(i)?'הסרה':'פחות'}"${atMin(i)?' class="qdel"':''}>${atMin(i)?'🗑':'−'}</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
+        <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="${atMin(i)?'הסרה':'פחות'}">−</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
         <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
       </div>`).join('')+'</div>';
     }).join('');
