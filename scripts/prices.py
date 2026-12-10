@@ -412,6 +412,13 @@ async def main():
     for key, a in by_area.items():
         log(f"== {a['area']} ({len(a['items'])} items)")
         cols, deals = [], []
+        prev, prevd = {}, {}
+        if db is not None:  # last good data, used when a chain has not published today's file yet
+            try:
+                prev = (db.collection("prices").document(key).get().to_dict() or {})
+                prevd = (db.collection("deals").document(key).get().to_dict() or {})
+            except Exception as e:
+                log("  could not read previous data", e)
         for chain, heb in CHAINS:
             st = pick_store(stores[chain], a["area"])
             if not st:
@@ -419,8 +426,15 @@ async def main():
                 continue
             prods = await products_of(chain, st)
             if not prods:
+                ps = prev.get("stores") or []
+                idx = next((i for i, x in enumerate(ps) if x.get("name") == heb), None)
+                if idx is not None:
+                    old_col = {r["n"]: r["prices"][idx] for r in prev.get("items") or [] if idx < len(r.get("prices") or [])}
+                    cols.append((heb, {"name": ps[idx].get("branch", "")}, None, old_col))
+                    deals.extend([d for d in prevd.get("items") or [] if d.get("store") == heb])
+                    log(f"  {heb}: no new file, keeping last prices")
                 continue
-            cols.append((heb, st, prods))
+            cols.append((heb, st, prods, None))
             allp = await promos_of(chain, st, prods, a["items"].keys())
             for d in allp:
                 d.update(store=heb, branch=st["name"])
@@ -435,7 +449,10 @@ async def main():
         rows_out = []
         for n, u in sorted(a["items"].items()):
             pr, unit = [], ""
-            for _, _, prods in cols:
+            for _, _, prods, old_col in cols:
+                if prods is None:
+                    pr.append(old_col.get(n))
+                    continue
                 m = match(n, prods, u == "kg")
                 pr.append(round(m["p"], 2) if m else None)
                 if DRY:
@@ -445,7 +462,7 @@ async def main():
             if any(p is not None for p in pr):
                 rows_out.append({"n": n, "unit": unit, "prices": pr})
         stores_out = []
-        for i, (heb, st, _) in enumerate(cols):
+        for i, (heb, st, _, _) in enumerate(cols):
             got = [r["prices"][i] for r in rows_out if r["prices"][i] is not None]
             stores_out.append({"name": heb, "branch": st["name"], "total": round(sum(got), 2),
                                "missing": len(rows_out) - len(got)})
