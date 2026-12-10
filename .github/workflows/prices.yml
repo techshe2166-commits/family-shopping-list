@@ -1,7 +1,11 @@
 name: Prices and deals agent
+# GitHub's own timer (schedule) has not fired for this repo, so the job keeps
+# itself going: each "loop" run waits until the next hh:10 (04-21 UTC, about
+# 06:10-23:10 Israel time), updates prices, then starts the next loop run.
+# The schedule below stays as a watchdog: if no loop run is alive, it starts one.
 on:
   schedule:
-    - cron: "10 4-21 * * *"   # every hour, about 06:10-23:10 Israel time (winter)
+    - cron: "40 */3 * * *"
   workflow_dispatch:
     inputs:
       dry:
@@ -10,13 +14,53 @@ on:
       areas:
         description: "Areas for a dry run, comma separated"
         default: "קרית ביאליק"
+      loop:
+        description: "1 = part of the hourly loop (waits, runs, starts the next one)"
+        default: "0"
 permissions:
   contents: read
-concurrency:
-  group: prices
-  cancel-in-progress: false
+  actions: write
 jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    outputs:
+      due: ${{ steps.w.outputs.due }}
+      chain: ${{ steps.w.outputs.chain }}
+    steps:
+      - id: w
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          LOOP: ${{ github.event.inputs.loop }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then
+            alive=$(gh api "repos/${{ github.repository }}/actions/workflows/prices.yml/runs?event=workflow_dispatch&per_page=20" \
+              --jq '[.workflow_runs[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending")] | length')
+            echo "loop runs alive: $alive"
+            if [ "$alive" != "0" ]; then echo "due=0" >> $GITHUB_OUTPUT; echo "chain=0" >> $GITHUB_OUTPUT; exit 0; fi
+            echo "due=1" >> $GITHUB_OUTPUT; echo "chain=1" >> $GITHUB_OUTPUT; exit 0
+          fi
+          if [ "$LOOP" != "1" ]; then echo "due=1" >> $GITHUB_OUTPUT; echo "chain=0" >> $GITHUB_OUTPUT; exit 0; fi
+          # seconds until the next hh:10 with hh in 4..21 UTC (at most 5 hours; longer waits continue in the next loop run)
+          read secs due < <(python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          now = datetime.now(timezone.utc)
+          t = now.replace(minute=10, second=0, microsecond=0)
+          if t <= now + timedelta(minutes=2):
+              t += timedelta(hours=1)
+          while not (4 <= t.hour <= 21):
+              t += timedelta(hours=1)
+          s = int((t - now).total_seconds())
+          print(min(s, 5 * 3600), 1 if s <= 5 * 3600 else 0)
+          PY
+          )
+          echo "waiting $secs s (due=$due)"
+          sleep "$secs"
+          echo "due=$due" >> $GITHUB_OUTPUT; echo "chain=1" >> $GITHUB_OUTPUT
   prices:
+    needs: wait
+    if: needs.wait.outputs.due == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -30,3 +74,18 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY: ${{ github.event.inputs.dry }}
           DRY_AREAS: ${{ github.event.inputs.areas }}
+  next:
+    needs: [wait, prices]
+    if: always() && needs.wait.outputs.chain == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3; do
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/prices.yml/dispatches" \
+              -f ref=main -f 'inputs[dry]=0' -f 'inputs[loop]=1' && exit 0
+            sleep 20
+          done
+          exit 1
