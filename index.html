@@ -100,6 +100,7 @@ h2{font-family:'Varela Round',Rubik,sans-serif;font-size:25px;font-weight:400;ma
 .tile:hover{border-color:color-mix(in srgb,var(--cc) 45%,transparent)}
 .ph{width:72px;height:72px;border-radius:20px;overflow:hidden;display:grid;place-items:center;font-size:46px}
 .ph .emo{display:block}
+.mx{margin-top:-6px;border:0;background:none;color:var(--mut);font-size:12px;text-decoration:underline;padding:2px 6px}
 .art{width:88%;height:88%;display:block}.mart{width:1.4em;height:1.4em;vertical-align:-.35em;display:inline-block}
 .cat.edit .tile{border-style:dashed;color:var(--ink);text-decoration:none}
 .gl{font-size:12px;color:var(--mut)}
@@ -810,24 +811,24 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
 <script type="module">
 {
 const CATS=[
- {id:'veg',n:'ירקות',e:'🥬',c:'#3f9b3a',items:[['tomato','עגבניות','🍅'],['cucumber','מלפפונים','🥒'],['carrot','גזר','🥕'],['potato','תפוחי אדמה','🥔'],['onion','בצל','🧅'],['garlic','שום','🧄'],['pepper','פלפל','🫑'],['chili','פלפל חריף','🌶️'],['lettuce','חסה','🥬'],['broccoli','ברוקולי','🥦'],['eggplant','חציל','🍆'],['corn','תירס','🌽'],['avocado','אבוקדו','🥑'],['sweetpot','בטטה','🍠'],['mushroom','פטריות','🍄'],['peas','אפונה','🫛'],['ginger','ג׳ינג׳ר','🫚'],['leek','כרישה','svg:lk'],['zucchini','קישואים','svg:zu'],['beet','סלק','svg:bt'],['cauli','כרובית','svg:cf'],['cabbage','כרוב','svg:cb'],['radish','צנוניות','svg:rd'],['celery','סלרי','svg:cl'],['gonion','בצל ירוק','svg:go'],['parsley','פטרוזיליה','🌿'],['cilantro','כוסברה','🌿'],['dill','שמיר','🌿'],['herbs','עשבי תיבול','🌿']]},
- {id:'fruit',n:'פירות',e:'🍎',c:'#e2392c',items:[['apple','תפוחים','🍎'],['gapple','תפוחים ירוקים','🍏'],['pear','אגסים','🍐'],['orange','תפוזים','🍊'],['lemon','לימונים','🍋'],['banana','בננות','🍌'],['watermelon','אבטיח','🍉'],['melon','מלון','🍈'],['grapes','ענבים','🍇'],['straw','תותים','🍓'],['blue','אוכמניות','🫐'],['cherry','דובדבנים','🍒'],['peach','אפרסקים','🍑'],['mango','מנגו','🥭'],['pine','אננס','🍍'],['kiwi','קיווי','🥝'],['coconut','קוקוס','🥥'],['pomegranate','רימונים','svg:pg']]},
- {id:'dairy',n:'חלב וביצים',e:'🥛',c:'#3a7bd5',items:[['milk','חלב','🥛'],['eggs','ביצים','🥚'],['yellow','גבינה צהובה','🧀'],['white','גבינה לבנה','🧀'],['cottage','קוטג׳','🫙'],['yogurt','יוגורט','🥣'],['butter','חמאה','🧈'],['cream','שמנת','🥛']]},
- {id:'bread',n:'לחם ומאפים',e:'🍞',c:'#c98a2b',items:[['bread','לחם','🍞'],['pita','פיתות','🫓'],['baguette','באגט','🥖'],['bagel','בייגל','🥯'],['croissant','קרואסונים','🥐'],['pretzel','בייגלה','🥨'],['cake','עוגה','🍰']]},
- {id:'meat',n:'בשר ודגים',e:'🍗',c:'#b5402f',items:[['chicken','עוף','🍗'],['beef','בשר בקר','🥩'],['minced','בשר טחון','🍖'],['fish','דג','🐟'],['sausage','נקניקיות','🌭'],['shrimp','שרימפס','🍤']]},
- {id:'pantry',n:'מזווה',e:'🥫',c:'#8a6d3b',items:[['rice','אורז','🍚'],['pasta','פסטה','🍝'],['beans','קטניות','🫘'],['cans','שימורים','🥫'],['oil','שמן זית','🫒'],['salt','מלח','🧂'],['honey','דבש','🍯'],['flour','קמח','🌾'],['tahini','טחינה','🫙'],['nuts','אגוזים','🥜'],['coffee','קפה','☕'],['tea','תה','🍵']]},
- {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['beer','בירה','🍺']]},
- {id:'snacks',n:'חטיפים ומתוקים',e:'🍫',c:'#a34fb0',items:[['choc','שוקולד','🍫'],['chips','צ׳יפס','🍟'],['popcorn','פופקורן','🍿'],['cookies','עוגיות','🍪'],['candy','סוכריות','🍬']]},
- {id:'frozen',n:'קפואים',e:'🧊',c:'#4a90c2',items:[['icecream','גלידה','🍨'],['pizza','פיצה קפואה','🍕'],['fvegs','ירקות קפואים','🧊'],['fries','צ׳יפס קפוא','🍟']]},
+ {id:'veg',n:'ירקות',e:'🥬',c:'#3f9b3a',items:[['tomato','עגבניות','🍅'],['cucumber','מלפפונים','🥒'],['carrot','גזר','🥕'],['potato','תפוחי אדמה','🥔'],['onion','בצל','🧅'],['garlic','שום','🧄'],['pepper','פלפל','🫑'],['chili','פלפל חריף','🌶️'],['lettuce','חסה','🥬'],['broccoli','ברוקולי','🥦'],['eggplant','חציל','🍆'],['corn','תירס','🌽'],['avocado','אבוקדו','🥑'],['sweetpot','בטטה','🍠'],['mushroom','פטריות','🍄'],['peas','אפונה','🫛'],['ginger','ג׳ינג׳ר','🫚'],['leek','כרישה','svg:lk'],['zucchini','קישואים','svg:zu'],['beet','סלק','svg:bt'],['cauli','כרובית','svg:cf'],['cabbage','כרוב','svg:cb'],['radish','צנוניות','svg:rd'],['celery','סלרי','svg:cl'],['gonion','בצל ירוק','svg:go'],['parsley','פטרוזיליה','🌿'],['cilantro','כוסברה','🌿'],['dill','שמיר','🌿'],['herbs','עשבי תיבול','🌿'],['mint','נענע','🌿'],['basil','בזיליקום','🌿'],['spinach','תרד','🥬'],['arugula','רוקט','🥬'],['cherrytom','עגבניות שרי','🍅'],['pumpkin','דלעת','🎃'],['kohlrabi','קולרבי','🥬'],['gbeans','שעועית ירוקה','🫛'],['fennel','שומר','🥬'],['artichoke','ארטישוק','🥬'],['okra','במיה','🫛']]},
+ {id:'fruit',n:'פירות',e:'🍎',c:'#e2392c',items:[['apple','תפוחים','🍎'],['gapple','תפוחים ירוקים','🍏'],['pear','אגסים','🍐'],['orange','תפוזים','🍊'],['lemon','לימונים','🍋'],['banana','בננות','🍌'],['watermelon','אבטיח','🍉'],['melon','מלון','🍈'],['grapes','ענבים','🍇'],['straw','תותים','🍓'],['blue','אוכמניות','🫐'],['cherry','דובדבנים','🍒'],['peach','אפרסקים','🍑'],['mango','מנגו','🥭'],['pine','אננס','🍍'],['kiwi','קיווי','🥝'],['coconut','קוקוס','🥥'],['pomegranate','רימונים','svg:pg'],['plum','שזיפים','🍑'],['apricot','משמשים','🍑'],['nectarine','נקטרינות','🍑'],['fig','תאנים','🍐'],['persimmon','אפרסמון','🍅'],['clementine','קלמנטינות','🍊'],['grapefruit','אשכוליות','🍊'],['dates','תמרים','🌴'],['lychee','ליצ׳י','🍒'],['guava','גויאבות','🍐']]},
+ {id:'dairy',n:'חלב וביצים',e:'🥛',c:'#3a7bd5',items:[['milk','חלב','🥛'],['eggs','ביצים','🥚'],['yellow','גבינה צהובה','🧀'],['white','גבינה לבנה','🧀'],['cottage','קוטג׳','🫙'],['yogurt','יוגורט','🥣'],['butter','חמאה','🧈'],['cream','שמנת','🥛'],['labane','לבנה','🫙'],['bulgar','גבינה בולגרית','🧀'],['chocmilk','שוקו','🥛'],['scream','שמנת מתוקה','🥛'],['pudding','מעדן','🍮']]},
+ {id:'bread',n:'לחם ומאפים',e:'🍞',c:'#c98a2b',items:[['bread','לחם','🍞'],['pita','פיתות','🫓'],['baguette','באגט','🥖'],['bagel','בייגל','🥯'],['croissant','קרואסונים','🥐'],['pretzel','בייגלה','🥨'],['cake','עוגה','🍰'],['challah','חלה','🍞'],['rolls','לחמניות','🍞'],['tortilla','טורטיות','🫓']]},
+ {id:'meat',n:'בשר ודגים',e:'🍗',c:'#b5402f',items:[['chicken','עוף','🍗'],['beef','בשר בקר','🥩'],['minced','בשר טחון','🍖'],['fish','דג','🐟'],['sausage','נקניקיות','🌭'],['shrimp','שרימפס','🍤'],['schnitzel','שניצל','🍗'],['salmon','סלמון','🐟'],['deli','נקניק','🥓']]},
+ {id:'pantry',n:'מזווה',e:'🥫',c:'#8a6d3b',items:[['rice','אורז','🍚'],['pasta','פסטה','🍝'],['beans','קטניות','🫘'],['cans','שימורים','🥫'],['oil','שמן זית','🫒'],['salt','מלח','🧂'],['honey','דבש','🍯'],['flour','קמח','🌾'],['tahini','טחינה','🫙'],['nuts','אגוזים','🥜'],['coffee','קפה','☕'],['tea','תה','🍵'],['sugar','סוכר','🍬'],['tuna','טונה','🥫'],['cornflakes','דגני בוקר','🥣'],['ketchup','קטשופ','🍅'],['hummus','חומוס','🫘'],['ptitim','פתיתים','🍚'],['jam','ריבה','🍓'],['spices','תבלינים','🧂'],['canola','שמן קנולה','🫗']]},
+ {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['beer','בירה','🍺'],['sodaw','סודה','💧']]},
+ {id:'snacks',n:'חטיפים ומתוקים',e:'🍫',c:'#a34fb0',items:[['choc','שוקולד','🍫'],['chips','צ׳יפס','🍟'],['popcorn','פופקורן','🍿'],['cookies','עוגיות','🍪'],['candy','סוכריות','🍬'],['bamba','במבה','🥜'],['wafers','ופלים','🧇'],['crackers','קרקרים','🍘']]},
+ {id:'frozen',n:'קפואים',e:'🧊',c:'#4a90c2',items:[['icecream','גלידה','🍨'],['pizza','פיצה קפואה','🍕'],['fvegs','ירקות קפואים','🧊'],['fries','צ׳יפס קפוא','🍟'],['bourekas','בורקס','🥐']]},
  {id:'baby',n:'תינוקות',e:'🍼',c:'#d96c9a',items:[['materna','מטרנה','🍼'],['similac','סימילאק','🍼'],['formula','תמ״ל','🍼'],['diapers','חיתולים','🧷'],['wipes','מגבונים לחים','🧻'],['cereal','דייסה לתינוקות','🥣'],['puree','מחית לתינוקות','🥫'],['rash','קרם החתלה','🧴'],['bshampoo','שמפו לתינוקות','🧴'],['pacifier','מוצץ','👶']]},
- {id:'home',n:'ניקיון ובית',e:'🧽',c:'#5f6b7a',items:[['tp','נייר טואלט','🧻'],['sponge','ספוגים','🧽'],['dish','סבון כלים','🧴'],['soap','סבון ידיים','🧼'],['laundry','אבקת כביסה','🧺'],['trash','שקיות זבל','🗑️'],['tooth','משחת שיניים','🪥']]}
+ {id:'home',n:'ניקיון ובית',e:'🧽',c:'#5f6b7a',items:[['tp','נייר טואלט','🧻'],['sponge','ספוגים','🧽'],['dish','סבון כלים','🧴'],['soap','סבון ידיים','🧼'],['laundry','אבקת כביסה','🧺'],['trash','שקיות זבל','🗑️'],['tooth','משחת שיניים','🪥'],['ptowel','מגבות נייר','🧻'],['foil','נייר כסף','🥡'],['bleach','אקונומיקה','🧴'],['softener','מרכך כביסה','🧴'],['shampoo','שמפו','🧴']]}
 ];
 const CAT={};CATS.forEach(c=>CAT[c.id]=c);
 const PROD={};CATS.forEach(c=>c.items.forEach(([id,n,e])=>PROD['p-'+id]={id:'p-'+id,n,e,c:c.id}));
 const KEY='shoplist.v1';
 /* units: u = יחידות, kg = by weight, pk = package */
-const KG=new Set(['tomato','cucumber','carrot','potato','onion','pepper','chili','eggplant','sweetpot','zucchini','beet','ginger','apple','gapple','pear','orange','lemon','banana','grapes','cherry','peach','kiwi','pomegranate','chicken','beef','minced','fish','shrimp']);
-const PK=new Set(['materna','similac','formula','diapers','wipes','cereal','puree','rash','bshampoo','pacifier','straw','blue','mushroom','peas','rice','pasta','beans','flour','nuts','coffee','tea','chips','popcorn','cookies','candy','fvegs','fries','cottage','yogurt','butter','yellow','white','sausage','pita','bagel','croissant','pretzel','tp','sponge','trash','laundry']);
+const KG=new Set(['pumpkin','kohlrabi','gbeans','fennel','okra','plum','apricot','nectarine','fig','persimmon','clementine','grapefruit','lychee','guava','schnitzel','salmon','cherrytom','tomato','cucumber','carrot','potato','onion','pepper','chili','eggplant','sweetpot','zucchini','beet','ginger','apple','gapple','pear','orange','lemon','banana','grapes','cherry','peach','kiwi','pomegranate','chicken','beef','minced','fish','shrimp']);
+const PK=new Set(['mint','basil','spinach','arugula','labane','bulgar','scream','pudding','rolls','tortilla','deli','sugar','tuna','cornflakes','hummus','ptitim','jam','spices','bamba','wafers','crackers','bourekas','ptowel','foil','dates','materna','similac','formula','diapers','wipes','cereal','puree','rash','bshampoo','pacifier','straw','blue','mushroom','peas','rice','pasta','beans','flour','nuts','coffee','tea','chips','popcorn','cookies','candy','fvegs','fries','cottage','yogurt','butter','yellow','white','sausage','pita','bagel','croissant','pretzel','tp','sponge','trash','laundry']);
 const UNAME={u:'יח׳',kg:'ק״ג',pk:'חב׳'};
 function defUnit(id,n){const k=String(id||'').replace(/^p-/,'');if(KG.has(k))return'kg';if(PK.has(k))return'pk';const g=typeof guessP==='function'?guessP(n):null;if(g&&g.id&&g.id!==id)return defUnit(g.id,'');return'u'}
 const stepOf=it=>uOf(it)==='kg'?.5:1;
@@ -864,7 +865,7 @@ function setSync(s){
   $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',off:'📴 אין רשת. הכול נשמר בטלפון ויישלח לבד כשהרשת תחזור',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
 }
 
-const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['שזיף',{e:'🍑',c:'fruit'}],['עגבני',PROD['p-tomato']],['שניצל',PROD['p-chicken']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['סלמון',PROD['p-fish']],['טונה',PROD['p-cans']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']],['פמפרס',PROD['p-diapers']],['האגיס',PROD['p-diapers']],['טיטול',PROD['p-diapers']],['חיתול',PROD['p-diapers']],['מגבונ',PROD['p-wipes']],['תמ"ל',PROD['p-formula']],['נוטרילון',PROD['p-formula']]]).sort((a,b)=>b[0].length-a[0].length);
+const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['עגבני',PROD['p-tomato']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']],['פמפרס',PROD['p-diapers']],['האגיס',PROD['p-diapers']],['טיטול',PROD['p-diapers']],['חיתול',PROD['p-diapers']],['מגבונ',PROD['p-wipes']],['תמ"ל',PROD['p-formula']],['נוטרילון',PROD['p-formula']]]).sort((a,b)=>b[0].length-a[0].length);
 function guessP(n){n=String(n||'');const m=KW.find(([k])=>n.includes(k));return m?m[1]:null}
 function picOf(p){
   if(PROD[p.id])return PROD[p.id].e;
@@ -889,7 +890,25 @@ function picHTML(p){
   return m?`<svg class="art" viewBox="0 0 64 64" aria-hidden="true"><use href="#s-${m[1]}"/></svg>`:`<span class="emo">${esc(e)}</span>`;
 }
 
+/* products the family typed themselves stay as tiles (family doc field mine) */
+function mineList(){
+  let m=extra.mine;
+  if(!m||typeof m!=='object'){m={};Object.entries(extra.buys||{}).forEach(([id,v])=>{if(id.startsWith('c-')&&v&&v.n)m[id]={n:v.n,e:v.e,c:v.c,t:(v.d||[]).slice(-1)[0]||0}})}
+  const seen=new Set(Object.values(PROD).map(x=>x.n));
+  return Object.entries(m).filter(([id,v])=>v&&v.n&&!seen.has(v.n)&&(seen.add(v.n),true)).map(([id,v])=>({id,n:String(v.n),e:v.e||'🛒',c:CAT[v.c]?v.c:'pantry'}));
+}
+function rememberMine(p){
+  if(!String(p.id).startsWith('c-')||Object.values(PROD).some(x=>x.n===p.n))return;
+  const cur=mineList();if(cur.some(x=>x.n===p.n))return;
+  const m={};cur.forEach(x=>m[x.id]={n:x.n,e:x.e,c:x.c});m[p.id]={n:p.n,e:p.e,c:p.c,t:Date.now()};
+  setExtra(['mine'],m);
+}
+function forgetMine(id){const m={};mineList().forEach(x=>{if(x.id!==id)m[x.id]={n:x.n,e:x.e,c:x.c}});setExtra(['mine'],m);renderTiles()}
+/* fruit that is only sold in season in Israel: months it shows as a tile */
+const SEASON={watermelon:[5,6,7,8,9],melon:[5,6,7,8,9],cherry:[5,6,7],peach:[5,6,7,8,9],nectarine:[5,6,7,8,9],apricot:[5,6,7],plum:[6,7,8,9],fig:[6,7,8,9,10],grapes:[6,7,8,9,10],mango:[7,8,9,10],lychee:[7,8,9],pomegranate:[8,9,10,11,12],persimmon:[9,10,11,12,1],guava:[9,10,11,12],clementine:[11,12,1,2,3],straw:[11,12,1,2,3,4,5]};
+const inSeason=p=>{const m=SEASON[String(p.id).replace(/^p-/,'')];return !m||m.includes(new Date().getMonth()+1)};
 function add(p,q){
+  if(!items[p.id])rememberMine(p);
   const ex=items[p.id];
   if(ex){ex.u=ex.u||defUnit(ex.id,ex.n);ex.q=fixQ(ex.q+(q||stepOf(ex)),ex.u);ex.d=false}
   else{const u=UNAME[p.u]?p.u:defUnit(p.id,p.n);items[p.id]={id:p.id,n:p.n,e:p.e,c:p.c,u,q:fixQ(q||1,u),d:false,t:Date.now(),by:me,...(p.al?{al:p.al}:{})};const di=dietIssues(items[p.id]);if(di.length){lastUndo=null;toast(`⚠️ ${p.n}: ${di.map(k=>DIET_WARN[k]).join(', ')}`)}}
@@ -951,12 +970,15 @@ function renderTiles(){
   const q=$('q').value.trim();
   let list=Object.values(PROD);
   if(q) list=list.filter(p=>p.n.includes(q));
-  else if(curCat!=='all') list=list.filter(p=>p.c===curCat);
-  const custom=Object.values(items).filter(i=>!PROD[i.id]&&(q?i.n.includes(q):curCat==='all'||i.c===curCat));
-  list=[...list,...custom];
+  else{ if(curCat!=='all') list=list.filter(p=>p.c===curCat); list=list.filter(p=>inSeason(p)||items[p.id]) }
+  const fit=i=>q?i.n.includes(q):curCat==='all'||i.c===curCat;
+  const custom=Object.values(items).filter(i=>!PROD[i.id]&&fit(i));
+  const mine=mineList().filter(m=>fit(m)&&!custom.some(i=>i.n===m.n));
+  list=[...list,...custom,...mine];
   $('tiles').innerHTML=list.map(p=>{
     const it=items[p.id];
     const cc=(CAT[p.c]||CAT.pantry).c;
+    if(editMode&&String(p.id).startsWith('c-')&&!items[p.id])return `<div class="tile" style="--cc:${cc}"><a class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}" href="${esc(gUrl(p.n))}" target="_blank" rel="noopener" aria-label="חיפוש תמונה של ${esc(p.n)} בגוגל">${picHTML(p)}</a><b>${esc(p.n)}</b><button class="mx" type="button" data-forget="${esc(p.id)}" aria-label="להוריד את ${esc(p.n)} מהמוצרים שלנו">✕ הורדה</button></div>`;
     if(editMode)return `<a class="tile" style="--cc:${cc}" href="${esc(gUrl(p.n))}" target="_blank" rel="noopener" aria-label="חיפוש תמונה של ${esc(p.n)} בגוגל"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b><span class="gl">תמונות בגוגל ↗</span></a>`;
     return `<button class="tile${it?' in':''}" style="--cc:${cc}" data-add="${esc(p.id)}" aria-label="הוספת ${esc(p.n)}"><span class="ph" style="background:${tint((CAT[p.c]||CAT.pantry).c,14)}">${picHTML(p)}</span><b>${esc(p.n)}</b>${it?`<span class="bd">${it.q}</span>`:''}</button>`;
   }).join('')||'';
@@ -995,7 +1017,7 @@ $('tiles').addEventListener('pointerdown',e=>{lpFired=false;const b=e.target.clo
   lpT=setTimeout(()=>{b.classList.remove('lp');lpFired=true;const id=b.dataset.add;if(navigator.vibrate)navigator.vibrate(30);remove([id],`${items[id].n} הוסר מהרשימה`)},550)});
 ['pointerup','pointerleave','pointercancel'].forEach(t=>$('tiles').addEventListener(t,e=>{clearTimeout(lpT);document.querySelectorAll('.tile.lp').forEach(x=>x.classList.remove('lp'))}));
 $('tiles').addEventListener('contextmenu',e=>{if(e.target.closest('[data-add]'))e.preventDefault()});
-$('tiles').addEventListener('click',e=>{if(lpFired){lpFired=false;return}const b=e.target.closest('[data-add]');if(!b)return;const p=PROD[b.dataset.add]||items[b.dataset.add];if(!p)return;const prev=items[p.id]?{...items[p.id]}:{id:p.id,_del:true};add(p);const it=items[p.id];if(it&&!dietIssues(it).length){lastUndo=[prev];toast(prev._del?`➕ ${it.n} נוסף`:`➕ ${it.n}: עכשיו ${fmtQ(it)}`)}else lastUndo=null});
+$('tiles').addEventListener('click',e=>{if(lpFired){lpFired=false;return}const fg=e.target.closest('[data-forget]');if(fg){forgetMine(fg.dataset.forget);return}const b=e.target.closest('[data-add]');if(!b)return;const p=PROD[b.dataset.add]||items[b.dataset.add]||mineList().find(x=>x.id===b.dataset.add);if(!p)return;const prev=items[p.id]?{...items[p.id]}:{id:p.id,_del:true};add(p);const it=items[p.id];if(it&&!dietIssues(it).length){lastUndo=[prev];toast(prev._del?`➕ ${it.n} נוסף`:`➕ ${it.n}: עכשיו ${fmtQ(it)}`)}else lastUndo=null});
 $('editPh').addEventListener('click',()=>{editMode=!editMode;$('editPh').setAttribute('aria-pressed',editMode);$('catPane').classList.toggle('edit',editMode);$('cnote').textContent=editMode?'לחיצה על מוצר פותחת חיפוש תמונות שלו בגוגל, כדי לראות איך הוא נראה. לחיצה נוספת על "חיפוש תמונות" מחזירה להוספה לרשימה.':'לחיצה על מוצר מוסיפה אותו לרשימה. לחיצה נוספת מגדילה את הכמות. לחיצה על התמונה ברשימה פותחת תמונות אמיתיות של המוצר בגוגל.';renderTiles()});
 $('q').addEventListener('input',renderTiles);
 $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
@@ -1872,7 +1894,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
       items=next;persistLocal();
-      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
+      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},...(v.mine&&typeof v.mine==='object'?{mine:v.mine}:{}),diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
       showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;

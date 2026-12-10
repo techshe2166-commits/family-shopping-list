@@ -527,6 +527,182 @@ A.tooth=lg('to2-b',0,0,0,1,'0 #ffffff','.5 #eef2f6','1 #c8d0da')+SH(24)+
 `<g transform="rotate(-25 32 34)"><path d="M12 26h34l8-3v20l-8-3H12q-4 0-4-4v-6q0-4 4-4z" fill="url(#to2-b)"/>
 <rect x="54" y="25" width="6" height="16" rx="1.5" fill="#2f7ad1"/><path d="M14 29h28v8H14z" fill="#2f7ad1"/><path d="M14 33h28" stroke="#e2283a" stroke-width="2"/><path d="M10 28h36" stroke="#fff" stroke-width="1.4"/>
 <path d="M4 30l4-1v8l-4-1z" fill="#c8d0da"/><path d="M-2 32q2-4 6-2" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-2 32q2-4 6-2" stroke="#7ac0f2" stroke-width="1" stroke-linecap="round" fill="none"/></g>`;
+/* ---------- more products (round 2) ---------- */
+const leafy=(p,c1,c2,leaf)=>lg(p,0,0,0,1,'0 '+c1,'1 '+c2)+SH(16,61)+`<path d="M28 62l3-16M32 62v-16M36 62l-3-16" stroke="#6a9a3a" stroke-width="1.5" stroke-linecap="round"/><path d="M27 50q5 2 10 0" stroke="#c9a06a" stroke-width="3" stroke-linecap="round"/>`+leaf;
+const lf=(x,y,r,s,f)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0c-5-4-6-11 0-16 6 5 5 12 0 16z" fill="${f}"/><path d="M0 0v-15" stroke="#fff" stroke-width=".6" opacity=".55"/></g>`;
+A.mint=leafy('mt2','#7ccf5a','#3a8a2a',`<g stroke="#5a8a3a" stroke-width="1.3" fill="none"><path d="M31 46Q26 28 18 14M32 46V8M33 46q5-18 13-32"/></g>`+
+[[18,14,-30,1],[22,22,-70,.9],[16,26,-110,.8],[26,30,-60,.8],[32,8,0,1],[28,16,-55,.9],[36,16,55,.9],[29,26,-60,.8],[35,26,60,.8],[46,14,30,1],[42,22,70,.9],[48,26,110,.8],[38,32,60,.8]].map(([x,y,r,k],i)=>lf(x,y,r,k,i%2?'#4fae3a':'#3f9a2e')).join('')+
+`<g stroke="#2f7a1e" stroke-width=".5" opacity=".5" fill="none"><path d="M16 10l3 2M30 3l2 2M44 9l2 2"/></g>`);
+A.basil=leafy('ba2','#6fc44a','#2f7a22',`<g stroke="#4a7a2a" stroke-width="1.4" fill="none"><path d="M31 46Q27 30 20 18M32 46V12M33 46q4-16 11-28"/></g>`+
+`<g fill="#3f9a2e"><ellipse cx="20" cy="16" rx="7" ry="5" transform="rotate(-30 20 16)"/><ellipse cx="32" cy="9" rx="5.5" ry="7.5"/><ellipse cx="44" cy="16" rx="7" ry="5" transform="rotate(30 44 16)"/></g>
+<g fill="#5ab842"><ellipse cx="24" cy="27" rx="7" ry="5" transform="rotate(-20 24 27)"/><ellipse cx="40" cy="27" rx="7" ry="5" transform="rotate(20 40 27)"/><ellipse cx="32" cy="20" rx="5" ry="6"/><ellipse cx="18" cy="36" rx="6" ry="4.4" transform="rotate(-10 18 36)"/><ellipse cx="46" cy="36" rx="6" ry="4.4" transform="rotate(10 46 36)"/></g>
+<g stroke="#9ade7a" stroke-width=".7" fill="none"><path d="M15 19l10-6M32 4v11M49 19l-10-6M19 29l11-4M45 29l-11-4M13 37h11M51 37H40"/></g>`);
+A.spinach=lg('sn-b',.2,0,.8,1,'0 #4fa83a','1 #1f5a1c')+SH(22)+
+`<path d="M30 58Q24 42 12 34M32 58q0-18 0-30M34 58q6-16 18-24" stroke="#9ac46a" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M12 34c-10-6-8-20 2-22 8 2 10 14 0 22z" fill="url(#sn-b)"/><path d="M52 34c10-6 8-20-2-22-8 2-10 14 2 22z" fill="url(#sn-b)"/><path d="M32 28c-9-6-9-22 0-26 9 4 9 20 0 26z" fill="url(#sn-b)"/>
+<path d="M20 42c-9-2-12-12-6-16 7 0 11 8 6 16z" fill="#3f9a2e"/><path d="M44 42c9-2 12-12 6-16-7 0-11 8-6 16z" fill="#3f9a2e"/>
+<g stroke="#8ad06a" stroke-width=".8" fill="none" opacity=".8"><path d="M12 34Q10 22 14 13M52 34q2-12-2-21M32 28V4M20 42q-4-8-5-15M44 42q4-8 5-15"/></g>`;
+A.arugula=leafy('ar2','#6ab84a','#2f7a22',`<g fill="#3f9a2e"><path d="M31 46C22 40 12 30 14 18l4 3 1-6 4 4 2-6 3 6 2-5 2 8z"/><path d="M33 46c9-6 19-16 17-28l-4 3-1-6-4 4-2-6-3 6-2-5-2 8z"/></g><g fill="#5ab842"><path d="M32 44c-5-8-8-20-4-32l3 4 1-6 1 6 3-4c3 12 1 24-4 32z"/></g><g stroke="#a6e08a" stroke-width=".7" fill="none"><path d="M31 46Q20 32 16 20M33 46q11-14 15-26M32 42V12"/></g>`);
+A.cherrytom=rg('ct2-b',.35,.3,.75,'0 #ff8a6a','.5 #e8302a','1 #9a120c')+SH(22)+
+`<path d="M20 22q6-8 12-14 6 6 12 14M32 8v6" stroke="#3f8a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<g fill="url(#ct2-b)"><circle cx="20" cy="30" r="8"/><circle cx="44" cy="30" r="8"/><circle cx="32" cy="40" r="9"/><circle cx="18" cy="48" r="7.5"/><circle cx="46" cy="48" r="7.5"/><circle cx="32" cy="24" r="7"/></g>
+<g fill="#3f8a2a"><path d="M20 22l-3-2 3 .5 0-3 1 3 3-1-2 2.4z"/><path d="M44 22l-3-2 3 .5 0-3 1 3 3-1-2 2.4z"/><path d="M32 17l-3-2 3 .5 0-3 1 3 3-1-2 2.4z"/></g>
+<g fill="#fff" opacity=".5"><ellipse cx="17" cy="27" rx="2.4" ry="1.4" transform="rotate(-30 17 27)"/><ellipse cx="41" cy="27" rx="2.4" ry="1.4" transform="rotate(-30 41 27)"/><ellipse cx="28" cy="36" rx="2.6" ry="1.5" transform="rotate(-30 28 36)"/><ellipse cx="29" cy="21" rx="2" ry="1.2" transform="rotate(-30 29 21)"/></g>`;
+A.pumpkin=rg('pk-b',.4,.35,.8,'0 #ffb45a','.55 #f2801a','1 #b8500a')+SH(24)+
+`<path d="M32 20c-4-3-10-3-14 0-8 0-14 8-14 17s6 18 14 18c4 2 10 2 14 0 4 2 10 2 14 0 8 0 14-9 14-18s-6-17-14-17c-4-3-10-3-14 0z" fill="url(#pk-b)"/>
+<path d="M18 20q-6 16 0 35M32 20q-3 18 0 35M46 20q6 16 0 35" stroke="#c45a0a" stroke-width="1.4" fill="none" opacity=".7"/>
+<path d="M30 21q-1-8 4-12l3 2q-4 4-3 10z" fill="#5a7a2a"/><path d="M36 12q8-4 12 2-6 2-12-2z" fill="#4c9a32"/>
+<ellipse cx="14" cy="32" rx="3" ry="6" fill="#fff" opacity=".25"/>`;
+A.kohlrabi=rg('kr-b',.4,.4,.75,'0 #eef8c8','.6 #b8dc78','1 #7aa83a')+SH(18)+
+`<path d="M24 30Q18 16 10 10M32 28V6M40 30q6-14 14-20M28 32q-8-6-16-6M36 32q8-6 16-6" stroke="#9ac46a" stroke-width="2" fill="none" stroke-linecap="round"/>
+<g fill="#4f9a3a"><ellipse cx="10" cy="9" rx="5" ry="7" transform="rotate(-40 10 9)"/><ellipse cx="32" cy="5" rx="4.4" ry="6"/><ellipse cx="54" cy="9" rx="5" ry="7" transform="rotate(40 54 9)"/><ellipse cx="10" cy="25" rx="5" ry="4" transform="rotate(-20 10 25)"/><ellipse cx="54" cy="25" rx="5" ry="4" transform="rotate(20 54 25)"/></g>
+<circle cx="32" cy="42" r="16" fill="url(#kr-b)"/><g fill="#e8f4c8"><circle cx="24" cy="36" r="1.6"/><circle cx="40" cy="38" r="1.6"/><circle cx="30" cy="50" r="1.4"/></g><path d="M32 58v3" stroke="#a8b86a" stroke-width="1.6"/>`;
+A.gbeans=lg('gb-b',0,0,0,1,'0 #8ad05a','1 #3f8a2a')+SH(22)+
+`<g stroke-linecap="round" fill="none"><path d="M8 50Q24 30 52 14" stroke="url(#gb-b)" stroke-width="5"/><path d="M12 56Q30 36 56 22" stroke="url(#gb-b)" stroke-width="5"/><path d="M6 40Q22 24 46 10" stroke="url(#gb-b)" stroke-width="5"/><path d="M16 58Q36 44 58 34" stroke="url(#gb-b)" stroke-width="5"/></g>
+<g stroke="#c8f0a0" stroke-width="1" fill="none" opacity=".7"><path d="M10 48Q24 31 50 15M14 54Q30 37 54 23M8 38Q22 25 44 11M18 56Q36 43 56 35"/></g><g fill="#6a9a2a"><circle cx="52" cy="14" r="1.6"/><circle cx="56" cy="22" r="1.6"/><circle cx="46" cy="10" r="1.6"/><circle cx="58" cy="34" r="1.6"/></g>`;
+A.fennel=lg('fn-b',0,0,1,0,'0 #fbfdf0','.6 #e6f0c8','1 #b8d08a')+SH(18)+
+`<g stroke="#7ab84a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M26 30L18 6M32 28V4M38 30l8-24"/></g>
+<g stroke="#5aa83c" stroke-width=".9" fill="none"><path d="M18 6l-4-2M18 6l-1-4M20 12l-5 0M20 12l-2-4M46 6l4-2M46 6l1-4M44 12l5 0M44 12l2-4M32 4l-3-2M32 4l3-2M32 10h-4M32 10h4"/></g>
+<path d="M32 26c-12 0-20 10-20 20 0 8 8 12 20 12s20-4 20-12c0-10-8-20-20-20z" fill="url(#fn-b)"/>
+<path d="M32 28q-8 12-6 30M32 28q8 12 6 30M24 32q-8 10-8 20M40 32q8 10 8 20" stroke="#c8d8a0" stroke-width="1.2" fill="none"/><path d="M28 58h8" stroke="#a89a6a" stroke-width="1.6"/>`;
+A.artichoke=lg('at-b',0,0,0,1,'0 #9ac47a','1 #4a7a3a')+SH(17)+
+`<path d="M32 56v6" stroke="#6a8a4a" stroke-width="3" stroke-linecap="round"/>
+<path d="M14 40q2 14 18 16 16-2 18-16-8 6-18 6t-18-6z" fill="#4a7a3a"/>
+<g fill="url(#at-b)" stroke="#3a6a2a" stroke-width=".7"><path d="M14 40q-2-10 6-14 4 8 4 18z"/><path d="M50 40q2-10-6-14-4 8-4 18z"/><path d="M22 44q-2-14 10-18 12 4 10 18-10 4-20 0z"/><path d="M20 28q0-10 8-12 4 6 4 14-6 2-12-2z"/><path d="M44 28q0-10-8-12-4 6-4 14 6 2 12-2z"/><path d="M26 18q2-10 6-12 4 2 6 12-6 4-12 0z"/></g>
+<g fill="#b86aa8" opacity=".35"><path d="M30 8l2-2 2 2zM22 18l2-3 1 3zM42 18l-2-3-1 3z"/></g>`;
+A.okra=lg('ok-b',0,0,1,0,'0 #8ad05a','.6 #4f9a32','1 #2f6a1c')+SH(22)+
+`<g transform="translate(4 0) rotate(-35 22 34)"><path d="M18 16h8l-1 4 3 24q-3 12-7 16-4-4-7-16l3-24z" fill="url(#ok-b)"/><path d="M22 20v38M19 22l1 30M25 22l-1 30" stroke="#2f6a1c" stroke-width=".8" opacity=".7"/><path d="M19 12h6v5h-6z" fill="#6a8a3a"/></g>
+<g transform="translate(-8 4) rotate(-25 42 34)"><path d="M38 16h8l-1 4 3 24q-3 12-7 16-4-4-7-16l3-24z" fill="url(#ok-b)"/><path d="M42 20v38M39 22l1 30M45 22l-1 30" stroke="#2f6a1c" stroke-width=".8" opacity=".7"/><path d="M39 12h6v5h-6z" fill="#6a8a3a"/></g>`;
+/* fruit */
+const round=(p,c,r,extra)=>rg(p,.38,.35,.8,...c)+SH(r)+extra;
+A.plum=round('pl-b',['0 #b87ad8','.5 #6a2a8a','1 #2a0a3e'],20,`<path d="M32 18c-12 0-20 8-20 20s9 20 20 20 20-8 20-20-8-20-20-20z" fill="url(#pl-b)"/><path d="M32 19q-4 18 1 38" stroke="#3a0a4e" stroke-width="1.4" fill="none" opacity=".6"/><path d="M32 19q0-6 3-10" stroke="#6b4423" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M34 14c3-6 10-8 14-5-3 5-9 7-14 5z" fill="#4c9a32"/><ellipse cx="23" cy="31" rx="5" ry="3" transform="rotate(-35 23 31)" fill="#e8d8f4" opacity=".5"/>`);
+A.apricot=round('apc-b',['0 #ffd27a','.5 #f8a030','1 #d8641a'],18,`<circle cx="24" cy="40" r="13" fill="url(#apc-b)"/><circle cx="42" cy="36" r="13" fill="url(#apc-b)"/><path d="M42 24q-3 12 1 24M24 28q-3 12 1 24" stroke="#d86a1a" stroke-width="1.2" fill="none" opacity=".6"/><g fill="#e8582a" opacity=".35"><ellipse cx="30" cy="46" rx="5" ry="4"/><ellipse cx="48" cy="42" rx="5" ry="4"/></g><path d="M42 23q2-4 5-6" stroke="#6b4423" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M46 18c3-5 9-6 12-3-3 4-8 5-12 3z" fill="#4c9a32"/><ellipse cx="36" cy="30" rx="3.4" ry="2" transform="rotate(-35 36 30)" fill="#fff" opacity=".4"/>`);
+A.nectarine=round('nc-b',['0 #ffd04a','.35 #ff8a3a','.7 #d8202a','1 #8a0a14'],21,`<path d="M32 17c-13 0-22 9-22 21s10 20 22 20 22-8 22-20-9-21-22-21z" fill="url(#nc-b)"/><path d="M32 18q-5 14 2 38" stroke="#9a1a1a" stroke-width="1.4" fill="none" opacity=".5"/><path d="M32 18q0-5 2-8" stroke="#6b4423" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M34 14c2-7 10-10 15-7-2 6-9 9-15 7z" fill="#4c9a32"/><ellipse cx="22" cy="29" rx="5" ry="3" transform="rotate(-35 22 29)" fill="#fff" opacity=".45"/>`);
+A.fig=rg('fg-b',.38,.35,.8,'0 #a86aa8','.55 #5a2a5a','1 #2a0a2a')+rg('fg-i',.5,.55,.6,'0 #ffd8c8','.4 #e8586a','1 #a8203a')+SH(22)+
+`<path d="M20 14q4 0 4 6 8 6 8 18 0 14-12 14S8 46 8 36q0-12 8-16 0-6 4-6z" fill="url(#fg-b)"/><path d="M20 14v-4" stroke="#5a7a2a" stroke-width="2" stroke-linecap="round"/><ellipse cx="14" cy="30" rx="2.4" ry="5" fill="#fff" opacity=".2"/>
+<path d="M44 18q4 0 4 5 10 6 10 18 0 14-14 14S30 47 30 41q0-12 10-18 0-5 4-5z" fill="#6a2a5a"/><path d="M44 21q3 0 3 4 8 5 8 16 0 11-11 11S33 47 33 41q0-11 8-16 0-4 3-4z" fill="url(#fg-i)"/>
+<g fill="#fff6d8"><circle cx="40" cy="38" r=".8"/><circle cx="44" cy="34" r=".8"/><circle cx="48" cy="40" r=".8"/><circle cx="42" cy="44" r=".8"/><circle cx="47" cy="46" r=".8"/><circle cx="38" cy="45" r=".8"/><circle cx="45" cy="29" r=".7"/></g>`;
+A.persimmon=round('ps2-b',['0 #ffc06a','.5 #f8801a','1 #c44a0a'],22,`<path d="M32 20c-14 0-23 7-23 18s10 18 23 18 23-7 23-18-9-18-23-18z" fill="url(#ps2-b)"/><path d="M32 20l-10-4 6 6-10 2 10 2 4 2 4-2 10-2-10-2 6-6z" fill="#5a7a2a" stroke="#3a5a1a" stroke-width=".6" stroke-linejoin="round"/><path d="M32 18v-6" stroke="#5a4a2a" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="20" cy="32" rx="6" ry="3.4" transform="rotate(-25 20 32)" fill="#fff" opacity=".35"/>`);
+A.clementine=round('cm-b',['0 #ffc46a','.55 #f6801a','1 #c4500a'],23,`<ellipse cx="22" cy="40" rx="15" ry="13" fill="url(#cm-b)"/><ellipse cx="42" cy="36" rx="15" ry="13" fill="url(#cm-b)"/><g fill="#d06a0a" opacity=".35"><circle cx="18" cy="44" r=".7"/><circle cx="26" cy="46" r=".7"/><circle cx="38" cy="42" r=".7"/><circle cx="46" cy="40" r=".7"/><circle cx="50" cy="32" r=".7"/></g><circle cx="42" cy="23.5" r="1.6" fill="#6a7a2a"/><path d="M43 23c2-6 9-8 13-5-3 5-9 7-13 5z" fill="#3f8a2a"/><g fill="#fff" opacity=".4"><ellipse cx="15" cy="34" rx="4" ry="2.4" transform="rotate(-30 15 34)"/><ellipse cx="35" cy="29" rx="4" ry="2.4" transform="rotate(-30 35 29)"/></g>`);
+A.grapefruit=rg('gf-b',.38,.35,.8,'0 #ffe08a','.55 #f8b84a','1 #d8782a')+rg('gf-i',.5,.5,.5,'0 #ffd0c8','.6 #f6786a','1 #e8504a')+SH(23)+
+`<circle cx="24" cy="36" r="18" fill="url(#gf-b)"/><ellipse cx="17" cy="28" rx="5" ry="3" transform="rotate(-35 17 28)" fill="#fff" opacity=".4"/>
+<circle cx="44" cy="42" r="15" fill="#f6c86a"/><circle cx="44" cy="42" r="13.4" fill="#fff6e8"/><circle cx="44" cy="42" r="12" fill="url(#gf-i)"/>
+<g stroke="#fff6e8" stroke-width="1.1"><path d="M44 30v24M32 42h24M35.5 33.5l17 17M52.5 33.5l-17 17"/></g><circle cx="44" cy="42" r="1.6" fill="#fff6e8"/>`;
+A.dates=rg('dt-b',.35,.3,.8,'0 #c8784a','.55 #7a3414','1 #3a1404')+SH(23)+
+`<path d="M30 12q2 10-2 20M30 12q8 6 10 18M30 12q-8 8-12 18" stroke="#c89a4a" stroke-width="1.4" fill="none"/>
+<g fill="url(#dt-b)"><ellipse cx="18" cy="38" rx="6" ry="9" transform="rotate(-15 18 38)"/><ellipse cx="30" cy="40" rx="6" ry="9"/><ellipse cx="42" cy="38" rx="6" ry="9" transform="rotate(15 42 38)"/><ellipse cx="24" cy="50" rx="6" ry="8.4" transform="rotate(-5 24 50)"/><ellipse cx="37" cy="50" rx="6" ry="8.4" transform="rotate(8 37 50)"/></g>
+<g stroke="#2a0a00" stroke-width=".7" fill="none" opacity=".5"><path d="M15 34q2 4 1 8M28 36q2 4 1 8M40 34q2 4 1 8M22 47q2 3 1 6M35 47q2 3 1 6"/></g><g fill="#fff" opacity=".35"><ellipse cx="16" cy="34" rx="1.4" ry="3"/><ellipse cx="28" cy="35" rx="1.4" ry="3"/><ellipse cx="40" cy="34" rx="1.4" ry="3"/></g>`;
+A.lychee=rg('lc-b',.4,.35,.8,'0 #ff8a8a','.55 #d8303a','1 #8a0a1a')+rg('lc-i',.4,.35,.7,'0 #ffffff','1 #e8e2d6')+SH(22)+
+`<path d="M20 22q6-10 14-14" stroke="#6b4423" stroke-width="1.6" fill="none"/><circle cx="20" cy="36" r="13" fill="url(#lc-b)"/>
+<g fill="#7a0a14" opacity=".45"><path d="M14 30l2-1 1 2-2 1zM22 28l2-1 1 2-2 1zM26 36l2-1 1 2-2 1zM16 40l2-1 1 2-2 1zM22 44l2-1 1 2-2 1zM10 36l2-1 1 2-2 1z"/></g>
+<path d="M36 34q-2-6 4-6l6 2q8 0 10 6 2 10-6 16-8 4-14-2-4-6 0-16z" fill="#c8303a"/><ellipse cx="44" cy="42" rx="10" ry="11" fill="url(#lc-i)"/><ellipse cx="41" cy="37" rx="3" ry="2" fill="#fff"/>`;
+A.guava=round('gv-b',['0 #e8f2a0','.55 #b8d45a','1 #6a8a2a'],21,`<path d="M32 18c-12 0-20 8-20 20 0 12 9 19 20 19s20-7 20-19c0-12-8-20-20-20z" fill="url(#gv-b)"/><path d="M29 16h6l-1 4h-4z" fill="#5a4a2a"/><g fill="#8a9a3a" opacity=".5"><circle cx="22" cy="40" r=".8"/><circle cx="30" cy="46" r=".8"/><circle cx="42" cy="42" r=".8"/><circle cx="40" cy="30" r=".8"/></g><ellipse cx="22" cy="29" rx="5" ry="3" transform="rotate(-35 22 29)" fill="#fff" opacity=".4"/>
+<path d="M44 46a10 10 0 0 1 12-10" stroke="#f6c2c8" stroke-width="0" fill="none"/>`);
+/* dairy & bread & meat */
+A.labane=tub('lb','#f2f2ee','#c8ccd0','#e8f4e0',`<path d="M24 38q4-3 8 0t8 0" stroke="#4a9a3a" stroke-width="1.6" fill="none"/><g fill="#4a9a3a"><circle cx="27" cy="43" r=".9"/><circle cx="32" cy="43.6" r=".9"/><circle cx="37" cy="43" r=".9"/></g>`)+
+`<ellipse cx="32" cy="22" rx="14" ry="2.6" fill="#fffef8"/><path d="M26 21q3-3 6-1 3-2 6 1" fill="#fffef8"/><path d="M28 21q4 2 8 0" stroke="#c8a83a" stroke-width="1.6" stroke-linecap="round"/>`;
+A.bulgar=lg('bg2-b',0,0,1,0,'0 #ffffff','.6 #f4f2ea','1 #d8d4c4')+SH(24)+
+`<path d="M8 32l10-8h36l-8 8z" fill="#fffef8"/><path d="M8 32h38v20H8z" fill="url(#bg2-b)"/><path d="M46 32l8-8v20l-8 8z" fill="#dcd8c8"/>
+<g fill="#ece8da"><circle cx="14" cy="38" r="1.4"/><circle cx="22" cy="44" r="1"/><circle cx="32" cy="38" r="1.2"/><circle cx="38" cy="46" r="1.4"/><circle cx="18" cy="48" r=".9"/><circle cx="28" cy="30" r="1"/><circle cx="40" cy="28" r=".9"/></g>
+<path d="M4 54q8-6 14 0t14 0 14 0 14 0" stroke="#7ac0f2" stroke-width="2.4" fill="none" opacity=".6"/><path d="M10 34h36" stroke="#fff" stroke-width="1"/>`;
+A.chocmilk=lg('cm2-a',0,0,1,0,'0 #ffffff','.65 #eef0f2','1 #c8cdd4')+SH(15)+
+`<path d="M22 14h20l-1 6H23z" fill="#7a4424"/><path d="M23 20h18l2 36q-11 3-22 0z" fill="url(#cm2-a)"/><path d="M22.4 30h19.2l1 18q-10.6 3-21.2 0z" fill="#8a4a24"/>
+<path d="M26 36q3-4 6-1 3 3 6-1" stroke="#fff" stroke-width="1.6" fill="none"/><path d="M28 42h8" stroke="#ffd8a8" stroke-width="1.4"/><rect x="36" y="4" width="3" height="12" rx="1" fill="#e23a4a" transform="rotate(12 37 10)"/>
+<path d="M25 22l1 32" stroke="#fff" stroke-width="1.8" opacity=".8"/>`;
+A.scream=lg('sc2-a',0,0,1,0,'0 #ffffff','.65 #eef1f4','1 #c8ced6')+SH(16)+
+`<path d="M20 26l6-8h12l6 8z" fill="#eef1f4"/><path d="M26 18h12v-3H26z" fill="#e8b4c8"/>
+<path d="M20 26h24v30H20z" fill="url(#sc2-a)"/><path d="M20 34h24v14H20z" fill="#f2a6c2"/>
+<path d="M27 44c0-4 2-7 5-7s5 3 5 7z" fill="#fff"/><path d="M28 39q4-5 8 0" fill="#fff"/><path d="M22 28v26" stroke="#fff" stroke-width="1.6"/>`;
+A.pudding=lg('pd-c',0,0,1,0,'0 #ffffff','.6 #f3f0ec','1 #d2cdc6')+SH(16)+
+`<path d="M18 26h28l-3 30q-11 3-22 0z" fill="url(#pd-c)"/><path d="M18.6 33h26.8l-1.6 14H20.2z" fill="#7a4424"/>
+<path d="M23 40q4-3 9 0t9 0" stroke="#fff" stroke-width="1.6" fill="none"/>
+<path d="M16 26c0-6 7-10 16-10s16 4 16 10z" fill="#8a4a24"/><path d="M20 24c2-4 6-6 12-6" stroke="#c8784a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+<path d="M24 19c0-4 4-6 8-6s8 2 8 6c-4 2-12 2-16 0z" fill="#fffaf0"/><path d="M21 28l2 26" stroke="#fff" stroke-width="2" opacity=".85" stroke-linecap="round"/>`;
+A.challah=lg('chl-b',0,0,0,1,'0 #f2b45a','.55 #c47a24','1 #8a4a10')+SH(26)+
+`<g fill="url(#chl-b)" stroke="#8a4a10" stroke-width=".6"><path d="M6 40q0-8 8-9 6-1 8 5-6 9-12 8-4-1-4-4z"/><path d="M14 31q6-7 13-3 4 3 2 9-8 3-15-1z"/><path d="M20 44q0-7 8-8 8 0 9 7-6 7-12 6-5-1-5-5z"/><path d="M28 30q6-6 13-2 4 3 1 9-8 2-14-2z"/><path d="M34 44q0-7 8-8 8 0 9 7-6 7-12 6-5-1-5-5z"/><path d="M42 31q6-5 12-1 4 3 2 9-7 2-13-2z"/><path d="M50 40q3-6 8-4 3 2 1 7-3 3-7 2z"/></g>
+<g fill="#fff6d8"><ellipse cx="17" cy="32" rx="1" ry=".5"/><ellipse cx="22" cy="31" rx="1" ry=".5" transform="rotate(30 22 31)"/><ellipse cx="33" cy="30" rx="1" ry=".5"/><ellipse cx="45" cy="32" rx="1" ry=".5"/><ellipse cx="27" cy="40" rx="1" ry=".5"/><ellipse cx="41" cy="40" rx="1" ry=".5"/><ellipse cx="12" cy="38" rx="1" ry=".5"/><ellipse cx="53" cy="37" rx="1" ry=".5"/></g>`;
+A.rolls=rg('rl-b',.4,.3,.8,'0 #f8c87a','.6 #d8903a','1 #a45a14')+SH(24)+
+`<g fill="url(#rl-b)"><ellipse cx="20" cy="40" rx="13" ry="11"/><ellipse cx="44" cy="40" rx="13" ry="11"/><ellipse cx="32" cy="28" rx="13" ry="11"/></g>
+<g stroke="#f8e2b8" stroke-width="2" stroke-linecap="round" fill="none"><path d="M14 36q6 4 12 0M38 36q6 4 12 0M26 24q6 4 12 0"/></g><g fill="#fff" opacity=".3"><ellipse cx="26" cy="22" rx="4" ry="2"/></g>`;
+A.tortilla=rg('tt-b',.45,.4,.7,'0 #fbf0d6','.7 #f2dcaa','1 #dcb478')+SH(24)+
+`<ellipse cx="32" cy="44" rx="26" ry="10" fill="#e8c890"/><ellipse cx="32" cy="40" rx="26" ry="10" fill="#f0d8a4"/><ellipse cx="32" cy="36" rx="26" ry="10" fill="url(#tt-b)"/>
+<g fill="#c8944a" opacity=".55"><circle cx="22" cy="34" r="1.6"/><circle cx="34" cy="38" r="1.2"/><circle cx="40" cy="32" r="1.8"/><circle cx="28" cy="40" r="1"/><circle cx="46" cy="37" r="1.2"/><circle cx="16" cy="38" r="1"/></g>`;
+A.schnitzel=lg('sz-b',0,0,1,1,'0 #f8c86a','.5 #e0962a','1 #a85a10')+SH(25)+
+`<path d="M8 36c-2-10 8-16 20-16 10 0 14 4 22 4 8 0 10 6 8 12-2 10-14 16-28 16C16 52 9 46 8 36z" fill="url(#sz-b)"/>
+<g fill="#c8781a" opacity=".55"><circle cx="16" cy="32" r="1.2"/><circle cx="24" cy="28" r="1"/><circle cx="32" cy="34" r="1.4"/><circle cx="42" cy="30" r="1"/><circle cx="48" cy="38" r="1.2"/><circle cx="20" cy="42" r="1"/><circle cx="36" cy="44" r="1.2"/><circle cx="28" cy="38" r=".8"/></g>
+<g fill="#ffe8a8" opacity=".7"><circle cx="20" cy="30" r=".8"/><circle cx="36" cy="28" r=".8"/><circle cx="44" cy="34" r=".8"/><circle cx="26" cy="46" r=".8"/></g>
+<path d="M44 20q8 2 10 10l-6 4q-4-4-6-10z" fill="#fff36a"/><path d="M47 22l4 7M50 22l-1 8" stroke="#e8c21a" stroke-width=".8"/>`;
+A.salmon=lg('sm2-b',0,0,1,1,'0 #ffb08a','.5 #f2804a','1 #c8502a')+SH(25)+
+`<path d="M6 30q14-10 52-6l-4 22q-30 8-46-2z" fill="url(#sm2-b)"/><path d="M6 30q14-10 52-6l-1 4Q20 24 7 34z" fill="#e8e2dc"/>
+<g stroke="#fff3ea" stroke-width="1.6" fill="none" opacity=".85"><path d="M14 32q6 6 2 14M22 30q6 6 2 16M30 28q6 7 2 17M38 28q6 7 2 17M46 26q6 7 2 18"/></g>
+<path d="M8 44q22 6 46 2" stroke="#a8402a" stroke-width="1.2" fill="none" opacity=".5"/>`;
+A.deli=rg('dl-b',.5,.5,.5,'0 #ff9aa8','.7 #e2627a','1 #b8384a')+SH(24)+
+`<g><circle cx="22" cy="40" r="14" fill="url(#dl-b)"/><circle cx="32" cy="34" r="14" fill="url(#dl-b)"/><circle cx="42" cy="28" r="14" fill="url(#dl-b)"/></g>
+<g fill="#ffd8dc"><circle cx="38" cy="24" r="1.4"/><circle cx="46" cy="30" r="1.2"/><circle cx="42" cy="34" r="1"/><circle cx="44" cy="22" r=".9"/><circle cx="36" cy="30" r=".9"/></g><circle cx="42" cy="28" r="14" fill="none" stroke="#c8384a" stroke-width="1"/>`;
+/* pantry */
+A.sugar=bag('sg2-b','#ffffff','#d8dde4',`<path d="M16 28h34l.6 16h-35z" fill="#2f7ad1"/><g fill="#fff" stroke="#c8d0da" stroke-width=".5"><rect x="26" y="32" width="5" height="5"/><rect x="32" y="33" width="5" height="5" transform="rotate(10 34 35)"/><rect x="29" y="37" width="5" height="5" transform="rotate(-8 31 39)"/></g>`);
+A.tuna=lg('tn-b',0,0,1,0,'0 #e8ecf0','.45 #ffffff','.7 #c8ced6','1 #8e98a6')+SH(22)+
+`<path d="M10 34h44v12q-22 6-44 0z" fill="url(#tn-b)"/><path d="M10 36q22 5 44 0v8q-22 5-44 0z" fill="#2f7ad1"/>
+<g transform="translate(32 40)"><path d="M-8 0q4-4 10-3l4-3v8l-4-3q-6 1-10-2z" fill="#fff"/><circle cx="-5" cy="-.6" r=".7" fill="#2f7ad1"/></g>
+<ellipse cx="32" cy="34" rx="22" ry="6" fill="#d8dde3"/><ellipse cx="32" cy="34" rx="19" ry="4.6" fill="#bfc6cf"/><path d="M40 30q6 0 7 3" stroke="#8e98a6" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="44" cy="31" rx="3" ry="1.4" fill="#9aa4b0"/>`;
+A.cornflakes=lg('cf3-b',0,0,1,0,'0 #ffd24a','1 #e8901a')+SH(18)+
+`<path d="M16 10h30v46H16z" fill="url(#cf3-b)"/><path d="M16 10l4-4h30l-4 4z" fill="#ffe27a"/><path d="M46 10l4-4v46l-4 4z" fill="#c8701a"/>
+<path d="M20 34h22q-1 12-11 12t-11-12z" fill="#fff"/><g fill="#f2a01a"><path d="M22 34l3-4 3 3zM27 33l3-5 3 4zM32 34l4-4 2 4zM24 30l3-3 2 3zM31 29l3-3 2 3z"/></g>
+<path d="M20 16h22v8H20z" fill="#d8202a"/><path d="M23 20h16" stroke="#fff" stroke-width="1.6"/><path d="M19 12v42" stroke="#fff" stroke-width="2" opacity=".35"/>`;
+A.ketchup=lg('kc-b',0,0,1,0,'0 #ff5a4a','.5 #d8201a','1 #8a0a0a')+SH(14)+
+`<path d="M26 4h12v6H26z" fill="#fff"/><path d="M24 10h16v4H24z" fill="#e8ecf0"/>
+<path d="M24 14h16q4 4 4 12v26q0 6-6 6H26q-6 0-6-6V26q0-8 4-12z" fill="url(#kc-b)"/>
+<path d="M21 32h22v14H21z" fill="#fff"/><path d="M28 39q2-5 4 0-2 3-4 0z" fill="#d8201a"/><circle cx="35" cy="39" r="2.6" fill="#e8302a"/><path d="M35 36.4l1-2" stroke="#3f8a2a" stroke-width="1"/>
+<path d="M25 18v34" stroke="#fff" stroke-width="2" opacity=".4" stroke-linecap="round"/>`;
+A.hummus=lg('hm-c',0,0,1,0,'0 #ffffff','.6 #f1f1ef','1 #cfd2d6')+SH(23)+
+`<path d="M8 32h48l-4 20q-20 5-40 0z" fill="url(#hm-c)"/><path d="M10 40h44l-1.4 7q-20 4-41.2 0z" fill="#e8c88a"/>
+<ellipse cx="32" cy="32" rx="24" ry="6" fill="#e2c890"/><ellipse cx="32" cy="31" rx="20" ry="4.4" fill="#f2dcaa"/><path d="M18 31q14-6 28 0" stroke="#c8a462" stroke-width="1.2" fill="none"/>
+<ellipse cx="32" cy="31" rx="5" ry="1.6" fill="#c8a83a" opacity=".8"/><g fill="#c84a1a"><circle cx="24" cy="30" r=".7"/><circle cx="40" cy="31" r=".7"/><circle cx="34" cy="29" r=".6"/></g><g fill="#e8c86a"><circle cx="28" cy="32" r="1.2"/><circle cx="36" cy="32.5" r="1.2"/></g>`;
+A.ptitim=bag('pt2-b','#ffffff','#d8dde4',`<path d="M16 28h34l.6 16h-35z" fill="#f6d27a"/><g fill="#e8b44a" stroke="#c8902a" stroke-width=".4"><circle cx="24" cy="34" r="1.6"/><circle cx="28" cy="38" r="1.6"/><circle cx="32" cy="33" r="1.6"/><circle cx="36" cy="37" r="1.6"/><circle cx="40" cy="34" r="1.6"/><circle cx="26" cy="41" r="1.4"/><circle cx="34" cy="41" r="1.4"/><circle cx="42" cy="40" r="1.4"/><circle cx="21" cy="39" r="1.4"/></g>`);
+A.jam=jar('jm-b','#d8202a',['#e8506a','#b8143a','#6a0a1a'],`<path d="M18 32h28v14H18z" fill="#fff6e0"/><g fill="#e3203a"><path d="M27 36q-3 0-3 3t5 5q5-2 5-5t-3-3q-2 0-2 1-1-1-2-1z"/></g><path d="M29 36q1-2 3-2" stroke="#3f8a2a" stroke-width="1.2" fill="none"/>`)+
+`<path d="M15 13q17-6 34 0l-1 3q-16-5-32 0z" fill="#fff" opacity=".9"/><path d="M15 13q17-6 34 0" stroke="#e8c2c8" stroke-width=".6" fill="none" stroke-dasharray="2 1"/>`;
+A.spices=SH(24)+`<g><path d="M8 28h14v26H8z" fill="#d8402a"/><rect x="7" y="22" width="16" height="7" rx="1.5" fill="#4a4a4a"/><path d="M10 34h10v10H10z" fill="#fff" opacity=".85"/><circle cx="15" cy="39" r="3" fill="#d8402a"/></g>
+<g><path d="M25 24h14v30H25z" fill="#f2b41a"/><rect x="24" y="18" width="16" height="7" rx="1.5" fill="#4a4a4a"/><path d="M27 32h10v10H27z" fill="#fff" opacity=".85"/><circle cx="32" cy="37" r="3" fill="#f2b41a"/></g>
+<g><path d="M42 28h14v26H42z" fill="#4a8a2a"/><rect x="41" y="22" width="16" height="7" rx="1.5" fill="#4a4a4a"/><path d="M44 34h10v10H44z" fill="#fff" opacity=".85"/><ellipse cx="49" cy="39" rx="2" ry="3.2" fill="#4a8a2a"/></g>
+<g stroke="#fff" stroke-width="1.4" opacity=".35"><path d="M10 30v22M27 26v26M44 30v22"/></g>`;
+A.canola=bottle('cn2-b',['#fff6b0','#f6d84a','#d8a81a'],'#e2b41a',`<path d="M21 36h22v12H21z" fill="#fff"/><g fill="#f2c21a"><circle cx="30" cy="40" r="1.6"/><circle cx="33" cy="40" r="1.6"/><circle cx="31.5" cy="42.6" r="1.6"/><circle cx="31.5" cy="38" r="1.6"/></g><path d="M31.5 44v3" stroke="#3f8a2a" stroke-width="1"/>`);
+A.sodaw=bottle('sw-b',['#dff4ff','#b4e0fa','#6ab0e0'],'#2a8ad1',`<path d="M20 36h24v10H20z" fill="#fff"/><path d="M24 41h16" stroke="#2a8ad1" stroke-width="1.6"/>`)+`<g fill="#fff" stroke="#9ad2f2" stroke-width=".5"><circle cx="27" cy="52" r="1.2"/><circle cx="33" cy="50" r="1"/><circle cx="37" cy="54" r="1.3"/><circle cx="30" cy="28" r="1"/><circle cx="35" cy="31" r="1.2"/><circle cx="28" cy="33" r=".8"/></g>`;
+A.bamba=lg('bm-b',0,0,1,0,'0 #ffe27a','.6 #f6c21a','1 #d8961a')+SH(20)+
+`<path d="M14 10q18 3 36 0l-2 8 2 32-2 8q-16-3-32 0l-2-8 2-32z" fill="url(#bm-b)"/><path d="M14 10q18 3 36 0M14 58q18-3 36 0" stroke="#c8861a" stroke-width="1.6" fill="none" stroke-dasharray="2 1.4"/>
+<g fill="#f2c86a" stroke="#c8902a" stroke-width=".6"><rect x="22" y="34" width="14" height="6" rx="3" transform="rotate(-20 29 37)"/><rect x="30" y="40" width="14" height="6" rx="3" transform="rotate(15 37 43)"/><rect x="20" y="44" width="12" height="6" rx="3" transform="rotate(5 26 47)"/></g>
+<path d="M20 20h24v8H20z" fill="#2f7ad1"/><path d="M23 24h18" stroke="#fff" stroke-width="1.6"/><path d="M18 14v38" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>`;
+A.wafers=lg('wf-b',0,0,0,1,'0 #f6d08a','1 #d8a04a')+SH(24)+
+`<g transform="rotate(-15 32 34)"><rect x="8" y="22" width="44" height="10" rx="1.5" fill="url(#wf-b)"/><rect x="8" y="30" width="44" height="3" fill="#7a4424"/><rect x="8" y="33" width="44" height="10" rx="1.5" fill="url(#wf-b)"/><rect x="8" y="41" width="44" height="3" fill="#f6e6c8"/><rect x="8" y="44" width="44" height="10" rx="1.5" fill="url(#wf-b)"/>
+<g stroke="#b8782a" stroke-width=".7"><path d="M12 22v10M18 22v10M24 22v10M30 22v10M36 22v10M42 22v10M48 22v10M12 33v10M18 33v10M24 33v10M30 33v10M36 33v10M42 33v10M48 33v10M12 44v10M18 44v10M24 44v10M30 44v10M36 44v10M42 44v10M48 44v10M8 27h44M8 38h44M8 49h44"/></g></g>`;
+A.crackers=lg('ck3-b',0,0,1,1,'0 #f6d48a','1 #d8a04a')+SH(24)+
+`<g transform="rotate(-10 30 30)"><rect x="8" y="12" width="30" height="30" rx="2" fill="url(#ck3-b)" stroke="#c8902a" stroke-width=".8"/><g fill="#b8782a"><circle cx="15" cy="19" r="1"/><circle cx="23" cy="19" r="1"/><circle cx="31" cy="19" r="1"/><circle cx="15" cy="27" r="1"/><circle cx="23" cy="27" r="1"/><circle cx="31" cy="27" r="1"/><circle cx="15" cy="35" r="1"/><circle cx="23" cy="35" r="1"/><circle cx="31" cy="35" r="1"/></g></g>
+<g transform="rotate(12 40 40)"><rect x="26" y="26" width="30" height="30" rx="2" fill="url(#ck3-b)" stroke="#c8902a" stroke-width=".8"/><g fill="#b8782a"><circle cx="33" cy="33" r="1"/><circle cx="41" cy="33" r="1"/><circle cx="49" cy="33" r="1"/><circle cx="33" cy="41" r="1"/><circle cx="41" cy="41" r="1"/><circle cx="49" cy="41" r="1"/><circle cx="33" cy="49" r="1"/><circle cx="41" cy="49" r="1"/><circle cx="49" cy="49" r="1"/></g><g fill="#fff"><rect x="36" y="36" width="1.4" height="1" /><rect x="45" y="44" width="1.4" height="1"/></g></g>`;
+A.bourekas=lg('bk-b',0,0,0,1,'0 #f8c86a','.55 #e0962a','1 #a85a10')+SH(24)+
+`<path d="M6 48L22 22l16 26z" fill="url(#bk-b)" stroke="#a85a10" stroke-width=".8" stroke-linejoin="round"/><path d="M26 50L42 24l16 26z" fill="url(#bk-b)" stroke="#a85a10" stroke-width=".8" stroke-linejoin="round"/>
+<path d="M8 47h28M28 49h28" stroke="#8a4a10" stroke-width="1" opacity=".6"/><g fill="#fffbe8"><ellipse cx="20" cy="34" rx="1" ry=".5"/><ellipse cx="24" cy="38" rx="1" ry=".5"/><ellipse cx="18" cy="42" rx="1" ry=".5"/><ellipse cx="40" cy="36" rx="1" ry=".5"/><ellipse cx="44" cy="40" rx="1" ry=".5"/><ellipse cx="38" cy="44" rx="1" ry=".5"/><ellipse cx="46" cy="45" rx="1" ry=".5"/></g>
+<path d="M14 40q6-12 8-16M34 42q6-12 8-16" stroke="#fff" stroke-width="1.6" opacity=".35" stroke-linecap="round"/>`;
+/* home */
+A.ptowel=lg('pw-b',0,0,1,0,'0 #e8ecf0','.35 #ffffff','1 #c4ccd6')+SH(24)+
+`<path d="M14 16h22v40H14z" fill="url(#pw-b)"/><ellipse cx="25" cy="56" rx="11" ry="3.4" fill="#dfe4ea"/><ellipse cx="25" cy="16" rx="11" ry="3.4" fill="#f4f6f8"/><ellipse cx="25" cy="16" rx="4" ry="1.3" fill="#c8a878"/>
+<path d="M36 26l14 4v26l-14-2z" fill="#f8f9fb" stroke="#d8dde3" stroke-width=".6"/><path d="M36 38l14 3" stroke="#d8dde3" stroke-width=".8" stroke-dasharray="1.4 1.4"/>
+<g stroke="#a8d0f2" stroke-width="1" fill="none"><path d="M18 26q3-3 6 0t6 0M18 36q3-3 6 0t6 0M18 46q3-3 6 0t6 0M39 32q3-2 6 0M39 46q3-2 6 0"/></g>`;
+A.foil=lg('fo-b',0,0,1,0,'0 #8a96a4','.3 #f4f6f8','.5 #c8d0da','.7 #ffffff','1 #8a96a4')+SH(24)+
+`<g transform="rotate(-15 32 34)"><path d="M6 24h44v16H6z" fill="#2f7ad1"/><path d="M6 24l6-6h44l-6 6z" fill="#5a9ae2"/><path d="M50 24l6-6v16l-6 6z" fill="#1f5aa8"/>
+<path d="M10 28h36v8H10z" fill="url(#fo-b)"/><path d="M6 40h44l2 14H8z" fill="url(#fo-b)"/><path d="M8 54l4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3 4-3 4 3" stroke="#8a96a4" stroke-width=".8" fill="none"/></g>`;
+A.bleach=lg('bl3-b',0,0,1,0,'0 #ffffff','.6 #eef2f6','1 #c0cad6')+SH(17)+
+`<rect x="24" y="4" width="10" height="7" rx="1.5" fill="#2f7ad1"/><path d="M22 11h14l2 5H20z" fill="#e8ecf0"/>
+<path d="M18 16h26q4 0 4 4v4h-6v-2H38v-2" fill="none" stroke="#dfe4ea" stroke-width="0"/>
+<path d="M18 18q0-2 2-2h22q6 0 6 6v32q0 4-4 4H20q-4 0-4-4V22q0-4 2-4z" fill="url(#bl3-b)"/><path d="M40 20h6q2 0 2 2v8h-4v-6h-4z" fill="#fff" stroke="#c8d0da" stroke-width=".6"/>
+<path d="M18 32h28v14H18z" fill="#2f7ad1"/><path d="M24 39h16" stroke="#fff" stroke-width="2"/><g fill="#ffd24a"><path d="M22 36l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z"/></g><path d="M20 22v30" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+A.softener=lg('sf-b',0,0,1,0,'0 #e8d0ff','.5 #b88ae8','1 #7a4ab8')+SH(18)+
+`<rect x="18" y="6" width="14" height="8" rx="2" fill="#fff"/><path d="M14 18q0-4 6-4h10q8 0 14 4l4 4v30q0 6-6 6H18q-4 0-4-4z" fill="url(#sf-b)"/>
+<path d="M38 22h6q2 0 2 2v14q0 2-2 2h-6z" fill="none" stroke="#9a6ad8" stroke-width="2.4"/>
+<path d="M18 30h18v18H18z" fill="#fff" opacity=".9"/><path d="M21 42q0-6 6-8 6 2 6 8z" fill="#f6c2d6"/><circle cx="27" cy="38" r="2.4" fill="#e888b8"/><path d="M17 20v32" stroke="#fff" stroke-width="2" opacity=".4"/>`;
+A.shampoo=lg('sh2-b',0,0,1,0,'0 #a8e2f2','.5 #4ab8d8','1 #1a7a9a')+SH(14)+
+`<rect x="22" y="4" width="20" height="9" rx="3" fill="#fff"/><path d="M22 10h20" stroke="#d8dde3" stroke-width=".8"/>
+<path d="M20 13h24q2 6 2 14v26q0 5-5 5H23q-5 0-5-5V27q0-8 2-14z" fill="url(#sh2-b)"/>
+<path d="M21 30h22v14H21z" fill="#fff" opacity=".9"/><path d="M26 39q2-6 6-6t6 6" stroke="#4ab8d8" stroke-width="1.6" fill="none"/><g fill="#fff" stroke="#9ad2f2" stroke-width=".5"><circle cx="46" cy="10" r="2.4"/><circle cx="50" cy="16" r="1.6"/></g>
+<path d="M23 16v36" stroke="#fff" stroke-width="2.2" opacity=".4" stroke-linecap="round"/>`;
 const defs=lg('art-gl',0,0,0,1,'0 #fff .55','.45 #fff .08','1 #fff 0');
 const html=`<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>${defs}${Object.entries(A).map(([k,v])=>`<symbol id="a-${k}" viewBox="0 0 64 64">${v}</symbol>`).join('')}</defs></svg>`;
 const put=()=>document.body.insertAdjacentHTML('afterbegin',html);
