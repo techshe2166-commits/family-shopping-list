@@ -115,6 +115,7 @@ a.pic{text-decoration:none}
 .custom select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
 .note{font-size:13px;color:var(--mut);margin-top:14px}
 .tabs{display:none}
+.dq{width:100%;box-sizing:border-box;margin:4px 0 10px;padding:11px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit}
 .toast{position:fixed;inset-inline:0;bottom:96px;margin:auto;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .toast.on{opacity:1;pointer-events:auto}
 .toast button{border:0;background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 14px;font-weight:700}
@@ -728,6 +729,7 @@ const CATS=[
  {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['beer','בירה','🍺']]},
  {id:'snacks',n:'חטיפים ומתוקים',e:'🍫',c:'#a34fb0',items:[['choc','שוקולד','🍫'],['chips','צ׳יפס','🍟'],['popcorn','פופקורן','🍿'],['cookies','עוגיות','🍪'],['candy','סוכריות','🍬']]},
  {id:'frozen',n:'קפואים',e:'🧊',c:'#4a90c2',items:[['icecream','גלידה','🍨'],['pizza','פיצה קפואה','🍕'],['fvegs','ירקות קפואים','🧊'],['fries','צ׳יפס קפוא','🍟']]},
+ {id:'baby',n:'תינוקות',e:'🍼',c:'#d96c9a',items:[['materna','מטרנה','🍼'],['similac','סימילאק','🍼'],['formula','תמ״ל','🍼'],['diapers','חיתולים','🧷'],['wipes','מגבונים לחים','🧻'],['cereal','דייסה לתינוקות','🥣'],['puree','מחית לתינוקות','🥫'],['rash','קרם החתלה','🧴'],['bshampoo','שמפו לתינוקות','🧴'],['pacifier','מוצץ','👶']]},
  {id:'home',n:'ניקיון ובית',e:'🧽',c:'#5f6b7a',items:[['tp','נייר טואלט','🧻'],['sponge','ספוגים','🧽'],['dish','סבון כלים','🧴'],['soap','סבון ידיים','🧼'],['laundry','אבקת כביסה','🧺'],['trash','שקיות זבל','🗑️'],['tooth','משחת שיניים','🪥']]}
 ];
 const CAT={};CATS.forEach(c=>CAT[c.id]=c);
@@ -735,7 +737,7 @@ const PROD={};CATS.forEach(c=>c.items.forEach(([id,n,e])=>PROD['p-'+id]={id:'p-'
 const KEY='shoplist.v1';
 /* units: u = יחידות, kg = by weight, pk = package */
 const KG=new Set(['tomato','cucumber','carrot','potato','onion','pepper','chili','eggplant','sweetpot','zucchini','beet','ginger','apple','gapple','pear','orange','lemon','banana','grapes','cherry','peach','kiwi','pomegranate','chicken','beef','minced','fish','shrimp']);
-const PK=new Set(['straw','blue','mushroom','peas','rice','pasta','beans','flour','nuts','coffee','tea','chips','popcorn','cookies','candy','fvegs','fries','cottage','yogurt','butter','yellow','white','sausage','pita','bagel','croissant','pretzel','tp','sponge','trash','laundry']);
+const PK=new Set(['materna','similac','formula','diapers','wipes','cereal','puree','rash','bshampoo','pacifier','straw','blue','mushroom','peas','rice','pasta','beans','flour','nuts','coffee','tea','chips','popcorn','cookies','candy','fvegs','fries','cottage','yogurt','butter','yellow','white','sausage','pita','bagel','croissant','pretzel','tp','sponge','trash','laundry']);
 const UNAME={u:'יח׳',kg:'ק״ג',pk:'חב׳'};
 function defUnit(id,n){const k=String(id||'').replace(/^p-/,'');if(KG.has(k))return'kg';if(PK.has(k))return'pk';const g=typeof guessP==='function'?guessP(n):null;if(g&&g.id&&g.id!==id)return defUnit(g.id,'');return'u'}
 const stepOf=it=>uOf(it)==='kg'?.5:1;
@@ -772,7 +774,7 @@ function setSync(s){
   $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',off:'📴 אין רשת. הכול נשמר בטלפון ויישלח לבד כשהרשת תחזור',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
 }
 
-const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['שזיף',{e:'🍑',c:'fruit'}],['עגבני',PROD['p-tomato']],['שניצל',PROD['p-chicken']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['סלמון',PROD['p-fish']],['טונה',PROD['p-cans']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']]]).sort((a,b)=>b[0].length-a[0].length);
+const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['שזיף',{e:'🍑',c:'fruit'}],['עגבני',PROD['p-tomato']],['שניצל',PROD['p-chicken']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['סלמון',PROD['p-fish']],['טונה',PROD['p-cans']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']],['פמפרס',PROD['p-diapers']],['האגיס',PROD['p-diapers']],['טיטול',PROD['p-diapers']],['חיתול',PROD['p-diapers']],['מגבונ',PROD['p-wipes']],['תמ"ל',PROD['p-formula']],['נוטרילון',PROD['p-formula']]]).sort((a,b)=>b[0].length-a[0].length);
 function guessP(n){n=String(n||'');const m=KW.find(([k])=>n.includes(k));return m?m[1]:null}
 function picOf(p){
   if(PROD[p.id])return PROD[p.id].e;
@@ -1021,7 +1023,10 @@ function renderSheet(){
     const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>all.push({...d,area:z.area})));
     const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
     all.sort((a,b)=>hit(b)-hit(a));
-    el.innerHTML=agentBox+(all.length?all.slice(0,60).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
+    const dq=(window._dq||'').trim();
+    const shown=dq?all.filter(d=>(String(d.n||'')+' '+String(d.desc||'')+' '+String(d.store||'')).includes(dq)):all;
+    const sbox=`<input id="dealQ" type="search" class="dq" placeholder="🔎 חיפוש מבצע, למשל מטרנה או אושר עד" value="${esc(dq)}" aria-label="חיפוש מבצע">`;
+    el.innerHTML=agentBox+sbox+(dq&&!shown.length?`<p class="note">לא נמצא מבצע על "${esc(dq)}" כרגע.</p>`:'')+(all.length?shown.slice(0,150).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
       :`<p class="note">עוד אין מבצעים להצגה. הם מתעדכנים כאן אוטומטית כל שעה, לפי האזור שכל אחד בחר ב"📍 האזור שלי".</p>`);
     return;
   }
@@ -1031,6 +1036,7 @@ function renderSheet(){
     startScan();
   }
 }
+$('sheetBody').addEventListener('input',e=>{if(e.target.id!=='dealQ')return;window._dq=e.target.value;const pos=e.target.selectionStart;renderSheet();const q=$('dealQ');if(q){q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}});
 $('sheetBody').addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='lsF'){

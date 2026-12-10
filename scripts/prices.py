@@ -445,7 +445,7 @@ async def main():
             if DRY:
                 mb = [d for d in allp if d.get("qty")]
                 log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy, e.g.", json.dumps(mb[:4], ensure_ascii=False)[:600])
-            deals.extend(allp[:40])
+            deals.extend(allp[:80])
         if not cols:
             log("  no stores found for area; skipping")
             continue
@@ -472,7 +472,7 @@ async def main():
         doc = {"area": a["area"], "date": today, "who": "מחירים רשמיים מהרשתות",
                "note": "מחיר ליחידה או לק״ג, לפי הסניף הקרוב באזור. מבצעים לא כלולים בסכום.",
                "stores": stores_out, "items": rows_out, "t": int(time.time() * 1000)}
-        ddoc = {"area": a["area"], "date": today, "items": deals[:120], "t": int(time.time() * 1000)}
+        ddoc = {"area": a["area"], "date": today, "items": deals[:300], "t": int(time.time() * 1000)}
         log(json.dumps({"stores": stores_out, "sample": rows_out[:8], "deals": len(deals)}, ensure_ascii=False))
         for col, body in (("prices", doc), ("deals", ddoc)):
             if changed(db, col, key, body):
