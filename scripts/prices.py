@@ -53,10 +53,14 @@ async def fetch(chain, types, store_id=None, limit=1):
         return out
     os.makedirs(out, exist_ok=True)
     try:
-        scr = ScraperFactory.get(chain)(file_output=DiskFileOutput(out))
         n = 0
-        async for _ in scr.scrape(files_types=types, store_id=store_id, limit=limit):
-            n += 1
+        # today's file may not be out yet early in the morning: fall back to yesterday
+        for when in (None, datetime.now(IL) - timedelta(days=1), datetime.now(IL) - timedelta(days=2)):
+            scr = ScraperFactory.get(chain)(file_output=DiskFileOutput(out))
+            async for _ in scr.scrape(files_types=types, store_id=store_id, limit=limit, when_date=when):
+                n += 1
+            if n or any(os.scandir(out)):
+                break
         log(f"  {chain} {types} store={store_id}: {n} file(s)")
     except Exception as e:  # one chain failing must not stop the others
         log(f"  {chain} {types} store={store_id}: FAILED {e}")
