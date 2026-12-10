@@ -47,6 +47,7 @@ h1{font-family:'Varela Round',Rubik,sans-serif;font-weight:400;font-size:clamp(3
 #pricePane{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 #pricePane[hidden]{display:none}
 .rkh{margin:12px 0 6px;font-size:15px;color:var(--mut);font-weight:600}.rank{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;border-radius:14px;background:var(--card)}.rank li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);counter-increment:rk}.rank li::before{content:counter(rk);min-width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:700}.rank li.best::before{background:var(--green);color:#fff}.rank .rn{flex:1;min-width:0}.rank .rn small,.rank .rt small{display:block;color:var(--mut);font-size:12px}.rank .rt{font-weight:700;text-align:left;white-space:nowrap}#areaR{border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
+.prb{color:var(--green)!important;font-weight:700}.ipr{font-weight:700;white-space:nowrap;text-align:left}.ipr small{display:block;font-weight:400;color:var(--mut);font-size:12px}
 .pz{margin-top:14px}.pz h3{margin:0 0 4px;font-size:19px}.pz .meta{color:var(--mut);font-size:13px;margin-bottom:8px}
 .ptw{overflow-x:auto}.pt{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
 .pt th,.pt td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;white-space:nowrap}
@@ -954,7 +955,7 @@ function render(){
       return `<div class="grp" style="--cc:${c.c}"><h3 class="gh"><span class="emo">${c.e}</span>${c.n}${left?`<span class="cnt">${left}</span>`:''}</h3>`+g.map(i=>`
       <div class="row${i.d?' done':''}">
         <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
-        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
+        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links">${(()=>{const ip=itemPrices(i.n);return ip.length?`<button class="rm prb" data-pr="${esc(i.id)}">💰 מ־${fmt(ip[0].p)}</button>`:''})()}<a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
         <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="${atMin(i)?'הסרה':'פחות'}">−</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
         <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
       </div>`).join('')+'</div>';
@@ -1004,6 +1005,7 @@ $('ccat').addEventListener('change',()=>$('ccat').dataset.touched='1');
 $('list').addEventListener('click',e=>{
   const nb=e.target.closest('[data-note]');if(nb){const it=items[nb.dataset.note];if(!it)return;const v=prompt('הערה ל'+it.n+' (מותג, גודל, כמה בדיוק):',it.note||'');if(v===null)return;const prev={...it};if(v.trim())it.note=v.trim().slice(0,80);else delete it.note;sched(it.id);lastUndo=[prev];render();toast(v.trim()?'ההערה נשמרה':'ההערה נמחקה');return}
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pr){sheetItem=b.dataset.pr;openSheet('iprice');return}
   if(b.dataset.t)toggle(b.dataset.t);
   else if(b.dataset.q)setQ(b.dataset.q,+b.dataset.d);
   else if(b.dataset.u)cycleU(b.dataset.u);
@@ -1024,7 +1026,10 @@ $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
 $('cadd').addEventListener('click',addCustom);
 $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
 $('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
-let priceData=[],pricesLoading=true;
+let priceData=[],pricesLoading=true,loadPrices=async()=>{},sheetItem='';
+// what one product costs in each store within my search distance, cheapest first
+function itemPrices(n){const out=[];priceData.forEach(z=>{const st=Array.isArray(z.stores)?z.stores:[];const r=(Array.isArray(z.items)?z.items:[]).find(x=>x.n===n);if(!r)return;
+  st.forEach((s,i)=>{const p=(r.prices||[])[i];if(typeof p==='number'&&(typeof s.km!=='number'||s.km<=myR))out.push({s,p,unit:r.unit||''})})});return out.sort((a,b)=>a.p-b.p||(a.s.km||0)-(b.s.km||0))}
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function viewZ(z){
   const st=Array.isArray(z.stores)?z.stores:[],its=Array.isArray(z.items)?z.items:[];
@@ -1067,7 +1072,7 @@ let myArea='',myR=10,areaDoc=null;
 function showArea(){const b=$('areaBtn'),t=myArea?`אזור חיפוש: ${myArea} · עד ${myR} ק״מ`:'בחרו אזור להשוואת מחירים',ic=b.querySelector('.ic');if(ic){b.innerHTML=ic.outerHTML;b.append(t)}else b.textContent='📍 '+t}
 $('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaR').value=String(myR);$('areaIn').focus()}});
 $('areaF').addEventListener('submit',async e=>{e.preventDefault();const v=$('areaIn').value.trim().slice(0,60);if(!areaDoc)return;
-  const r=+$('areaR').value||10;try{await areaDoc.set({city:v,r,t:Date.now()});myArea=v;myR=r;showArea();renderPrices();$('areaF').hidden=true;lastUndo=null;toast(v?`נשמר: ${v}, עד ${r} ק״מ`:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
+  const r=+$('areaR').value||10;try{await areaDoc.set({city:v,r,t:Date.now()});myArea=v;myR=r;showArea();renderPrices();render();$('areaF').hidden=true;lastUndo=null;toast(v?`נשמר: ${v}, עד ${r} ק״מ`:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
 $('tList').addEventListener('click',()=>{closeSheet();togglePrices(false);closeDrawer();view('list');scrollTo({top:0,behavior:'smooth'})});
 $('tCat').addEventListener('click',()=>view('cat'));
 
@@ -1126,6 +1131,18 @@ function renderSheet(){
   const T={lists:'⭐ רשימות קבועות',aisle:'🧭 סדר המעברים בסופר',hist:'📊 היסטוריה והוצאות',deals:'🏷️ מבצעים בסופרים הקרובים',scan:'📷 סריקת ברקוד'};
   $('sheetH').textContent=T[sheetKind]||'';
   const el=$('sheetBody');
+  if(sheetKind==='iprice'){
+    const it=items[sheetItem];if(!it){closeSheet();return}
+    $('sheetH').textContent='💰 '+it.n;
+    const ip=itemPrices(it.n),q=+it.q>0?+it.q:1,lo=ip.length?ip[0].p:0,hi=ip.length?ip[ip.length-1].p:0;
+    if(dealData===null&&dealsLoad)dealsLoad();
+    const dl=(dealData||[]).flatMap(z=>(Array.isArray(z.items)?z.items:[])).filter(d=>String(d.n||'').includes(it.n)&&(typeof d.km!=='number'||d.km<=myR)).slice(0,8);
+    el.innerHTML=(ip.length?`<p class="note">המחיר הרגיל ב־${ip.length} סניפים עד ${myR} ק״מ${ip[0].unit?' ('+esc(ip[0].unit)+')':''}, מהזול ליקר.${ip.length>1&&hi>lo?` ההפרש בין הזול ליקר: <b>${fmt(hi-lo)}</b>${q!==1?` ליחידה, ${fmt((hi-lo)*q)} לכמות שלך`:''}.`:''}</p>`
+      +ip.map((x,k)=>`<div class="xrow${k===0?' hot':''}"><div><b>${esc(x.s.name)}</b><small>${esc(x.s.branch||'')}${typeof x.s.km==='number'?` · ${x.s.km} ק״מ`:''}</small></div><span class="ipr">${fmt(x.p)}${q!==1?`<small>×${esc(fmtQ(it))} = ${fmt(x.p*q)}</small>`:''}</span></div>`).join('')
+      :`<p class="note">עוד אין מחיר ל"${esc(it.n)}" בסניפים הקרובים. המחירים מתעדכנים כל שעה.</p>`)
+      +(dl.length?`<h3 class="xh">🏷️ מבצעים על ${esc(it.n)}</h3>`+dl.map(d=>`<div class="xrow hot"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div></div>`).join(''):'');
+    return;
+  }
   if(sheetKind==='lists'){
     const L=extra.lists||{};const names=Object.keys(L).sort((a,b)=>a.localeCompare(b,'he'));
     const cur=Object.values(items).length;
@@ -1830,7 +1847,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   });
   // Prices are shared by area across all families and read only when the panel opens.
   let pricesAt=0;
-  $('priceBtn').addEventListener('click',async()=>{
+  loadPrices=async()=>{
     if(!fdoc||Date.now()-pricesAt<5*60e3)return;
     pricesAt=Date.now();pricesLoading=true;
     const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];
@@ -1838,7 +1855,9 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     const fresh=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
     if(fresh.length||!priceData.length)priceData=fresh;else pricesAt=0;pricesLoading=false;
     if(!$('pricePane').hidden)renderPrices();
-  });
+    render();if(sheetKind==='iprice')renderSheet();
+  };
+  $('priceBtn').addEventListener('click',()=>loadPrices());
   Au.onAuthStateChanged(auth,async u=>{
     if(stop){stop();stop=null}
     col=null;fdoc=null;
@@ -1883,7 +1902,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     stop=F.onSnapshot(ref,{includeMetadataChanges:true},d=>{
       if(!d.exists()){if(!d.metadata.fromCache){localStorage.removeItem(LF);setSync('err')}return}
       const v=d.data()||{};
-      famNames=v.names||{};famAreas=v.areas||{};famN=famNames;gotDeals(v.dealAlerts);
+      famNames=v.names||{};famAreas=v.areas||{};famN=famNames;gotDeals(v.dealAlerts);if(!pricesAt)setTimeout(()=>loadPrices(),0);
       if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)F.updateDoc(ref,{['names.'+me]:name}).catch(()=>{})}
       docMain=v.items||{};
       if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}
