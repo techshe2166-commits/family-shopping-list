@@ -14,13 +14,38 @@ from datetime import datetime, timezone, timedelta
 from il_supermarket_scarper import ScraperFactory
 from il_supermarket_scarper.utils.file_output import DiskFileOutput
 
-CHAINS = [  # (factory name, Hebrew name)
+CHAINS = [  # (factory name, Hebrew name): every grocery chain the scraper knows
     ("SHUFERSAL", "שופרסל"),
     ("RAMI_LEVY", "רמי לוי"),
     ("YOHANANOF", "יוחננוף"),
     ("OSHER_AD", "אושר עד"),
     ("VICTORY_NEW_SOURCE", "ויקטורי"),
+    ("YAYNO_BITAN_AND_CARREFOUR", "קרפור / יינות ביתן"),
+    ("HAZI_HINAM", "חצי חינם"),
+    ("TIV_TAAM", "טיב טעם"),
+    ("MAHSANI_ASHUK_NEW_SOURCE", "מחסני השוק"),
+    ("KESHET", "קשת טעמים"),
+    ("KING_STORE", "קינג סטור"),
+    ("MAAYAN_2000", "מעיין 2000"),
+    ("NETIV_HASED", "נתיב החסד"),
+    ("POLIZER", "פוליצר"),
+    ("SALACH_DABACH", "סאלח דבאח"),
+    ("SHEFA_BARCART_ASHEM", "שפע ברכת השם"),
+    ("SHUK_AHIR", "שוק העיר"),
+    ("STOP_MARKET", "סטופ מרקט"),
+    ("SUPER_YUDA", "סופר יודה"),
+    ("SUPER_SAPIR", "סופר ספיר"),
+    ("FRESH_MARKET_AND_SUPER_DOSH", "פרשמרקט"),
+    ("YELLOW", "יילו"),
+    ("ZOL_VEBEGADOL", "זול ובגדול"),
+    ("CITY_MARKET_SHOPS", "סיטי מרקט"),
+    ("HET_COHEN_NEW_SOURCE", "ח. כהן"),
+    ("MESHMAT_YOSEF_1", "משנת יוסף"),
+    ("MESHMAT_YOSEF_2", "משנת יוסף"),
 ]
+MAX_KM = 15      # stores are collected up to this distance; each person picks 3/5/10/15 km in the app
+MAX_STORES = 30  # nearest stores priced per area
+SKIP_STORE = re.compile(r"אונליין|online|אינטרנט|משלוח|מחסן|לוגיסטי|^\s*be\b|פארם|מרלו|מרכז הפצה", re.I)
 WORK = "/tmp/prices"
 IL = timezone(timedelta(hours=2))
 SA = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
@@ -129,6 +154,107 @@ def pick_store(stores, area):
     return None
 
 
+# ---------- distance ----------
+import math, urllib.request, urllib.parse
+GEO, GEO_DIRTY, CBS = {}, [False], {}
+UA = "family-shopping-list-prices/1.0 (https://github.com/techshe2166-commits/family-shopping-list)"
+
+
+def http_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "he"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def load_cbs():
+    """Official locality codes (the chains often write 9500 instead of קרית ביאליק)."""
+    try:
+        url = "https://data.gov.il/api/3/action/datastore_search?resource_id=5c78e9fa-c2e2-4771-93ff-7f400a12f7ba&limit=2000"
+        for r in http_json(url)["result"]["records"]:
+            code = str(r.get("סמל_ישוב") or "").strip().lstrip("0")
+            name = re.sub(r"\s+", " ", str(r.get("שם_ישוב") or "")).strip()
+            if code and name:
+                CBS[code] = name
+        log(f"  locality codes: {len(CBS)}")
+    except Exception as e:
+        log("  locality codes FAILED", e)
+
+
+def city_name(c):
+    c = str(c or "").strip()
+    return CBS.get(c.lstrip("0"), c) if c.isdigit() else c
+
+
+def geocode(q):
+    q = re.sub(r"\s+", " ", str(q or "")).strip()
+    k = norm(q)
+    if not k:
+        return None
+    if k in GEO:
+        return GEO[k] or None
+    pt = None
+    try:
+        time.sleep(1.1)  # OpenStreetMap's free geocoder: at most one request per second
+        res = http_json("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
+            {"q": q, "format": "json", "limit": 1, "countrycodes": "il"}))
+        if res:
+            pt = [round(float(res[0]["lat"]), 5), round(float(res[0]["lon"]), 5)]
+    except Exception as e:
+        log("  geocode failed", q, type(e).__name__)
+        return None  # not cached: try again next run
+    GEO[k] = pt or 0
+    GEO_DIRTY[0] = True
+    return pt
+
+
+def km(a, b):
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+
+def store_point(s):
+    city = city_name(s["city"])
+    cpt = geocode(city) if city else None
+    addr = re.sub(r"\s+", " ", s.get("addr") or "").strip()
+    if addr and city and addr != city and len(addr) > 3:
+        pt = geocode(f"{addr}, {city}")
+        if pt and (not cpt or km(pt, cpt) < 8):  # a wrong street match far away: use the city
+            return pt, city
+    return cpt, city
+
+
+def near_stores(stores, area):
+    """All branches of all chains within MAX_KM of the area, nearest first."""
+    center = geocode(area)
+    if not center:
+        log("  could not place area on the map:", area)
+        return []
+    out = []
+    for chain, heb in CHAINS:
+        for s in stores.get(chain) or []:
+            if SKIP_STORE.search(s["name"] or ""):
+                continue
+            city = city_name(s["city"])
+            cpt = geocode(city) if city else None
+            if not cpt or km(cpt, center) > MAX_KM + 8:
+                continue
+            pt, _ = store_point(s)
+            if not pt:
+                continue
+            d = km(pt, center)
+            if d <= MAX_KM:
+                out.append({"chain": chain, "heb": heb, "st": s, "km": round(d, 1), "city": city})
+    out.sort(key=lambda x: x["km"])
+    seen, res = set(), []
+    for x in out:  # the same branch can appear in two chain sources
+        k = (x["heb"], x["st"]["id"])
+        if k not in seen:
+            seen.add(k)
+            res.append(x)
+    return res[:MAX_STORES]
+
+
 # ---------- prices ----------
 def num(x):
     try:
@@ -216,7 +342,8 @@ async def promos_of(chain, store, products, wanted=()):
         d["hit"] = hit(d)
     out.sort(key=lambda d: not d["hit"])
     for d in out:
-        d.pop("hit", None)
+        if d.pop("hit", None):
+            d["m"] = 1
     return out
 
 
@@ -406,7 +533,19 @@ async def main():
     log("areas:", [v["area"] for v in by_area.values()])
     if not by_area:
         return
-    stores = {c: await stores_of(c) for c, _ in CHAINS}
+    if db is not None:
+        try:
+            GEO.update((db.collection("meta").document("geo").get().to_dict() or {}).get("pts") or {})
+        except Exception as e:
+            log("  geo cache read failed", e)
+    load_cbs()
+    stores = {}
+    for c, _ in CHAINS:
+        try:
+            stores[c] = await stores_of(c)
+        except Exception as e:
+            log(f"  {c}: stores FAILED {e}")
+            stores[c] = []
     today = datetime.now(IL).strftime("%d/%m/%Y %H:%M")
     today_iso = datetime.now(IL).strftime("%Y-%m-%d")
     area_deals = {}
@@ -420,39 +559,38 @@ async def main():
                 prevd = (db.collection("deals").document(key).get().to_dict() or {})
             except Exception as e:
                 log("  could not read previous data", e)
-        for chain, heb in CHAINS:
-            st = pick_store(stores[chain], a["area"])
-            near = [x for x in stores[chain] if norm(a["area"]) in norm(x["city"] + " " + x["name"] + " " + x["addr"])]
-            log(f"  {heb} branches here:", " | ".join(f'{x["id"]} {x["name"]} / {x["addr"]} / {x["city"]}' for x in near[:12]))
-            if not st:
-                log(f"  {heb}: no branch in area")
-                continue
+        near = near_stores(stores, a["area"])
+        log(f"  {len(near)} stores within {MAX_KM} km:")
+        for x in near:
+            log(f"    {x['km']:>5} km  {x['heb']} | {x['st']['name']} | {x['st']['addr']}, {x['city']}")
+        for x in near:
+            chain, heb, st = x["chain"], x["heb"], x["st"]
             prods = await products_of(chain, st)
             if not prods:
                 ps = prev.get("stores") or []
-                idx = next((i for i, x in enumerate(ps) if x.get("name") == heb), None)
+                idx = next((i for i, y in enumerate(ps) if y.get("name") == heb and y.get("branch") == st["name"]), None)
                 if idx is not None:
                     old_col = {r["n"]: r["prices"][idx] for r in prev.get("items") or [] if idx < len(r.get("prices") or [])}
-                    cols.append((heb, {"name": ps[idx].get("branch", "")}, None, old_col))
-                    deals.extend([d for d in prevd.get("items") or [] if d.get("store") == heb])
-                    log(f"  {heb}: no new file, keeping last prices")
+                    cols.append((heb, st, None, old_col, x))
+                    deals.extend([d for d in prevd.get("items") or [] if d.get("store") == heb and d.get("branch") == st["name"]])
+                    log(f"  {heb} {st['name']}: no new file, keeping last prices")
                 continue
-            cols.append((heb, st, prods, None))
+            cols.append((heb, st, prods, None, x))
             allp = await promos_of(chain, st, prods, a["items"].keys())
             for d in allp:
-                d.update(store=heb, branch=st["name"])
+                d.update(store=heb, branch=st["name"], km=x["km"])
             area_deals.setdefault(key, []).extend(allp)
             if DRY:
                 mb = [d for d in allp if d.get("qty")]
-                log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy, e.g.", json.dumps(mb[:4], ensure_ascii=False)[:600])
-            deals.extend(allp[:80])
+                log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy")
+            deals.extend(allp[:25])
         if not cols:
             log("  no stores found for area; skipping")
             continue
         rows_out = []
         for n, u in sorted(a["items"].items()):
             pr, unit = [], ""
-            for _, _, prods, old_col in cols:
+            for _, _, prods, old_col, _ in cols:
                 if prods is None:
                     pr.append(old_col.get(n))
                     continue
@@ -465,14 +603,15 @@ async def main():
             if any(p is not None for p in pr):
                 rows_out.append({"n": n, "unit": unit, "prices": pr})
         stores_out = []
-        for i, (heb, st, _, _) in enumerate(cols):
+        for i, (heb, st, _, _, x) in enumerate(cols):
             got = [r["prices"][i] for r in rows_out if r["prices"][i] is not None]
-            stores_out.append({"name": heb, "branch": st["name"], "total": round(sum(got), 2),
+            stores_out.append({"name": heb, "branch": st["name"], "km": x["km"], "addr": f"{st.get('addr') or ''}, {x['city']}".strip(", "), "total": round(sum(got), 2),
                                "missing": len(rows_out) - len(got)})
         doc = {"area": a["area"], "date": today, "who": "מחירים רשמיים מהרשתות",
-               "note": "מחיר ליחידה או לק״ג, לפי הסניף הקרוב באזור. מבצעים לא כלולים בסכום.",
+               "note": "מחיר ליחידה או לק״ג. מבצעים לא כלולים בסכום.",
                "stores": stores_out, "items": rows_out, "t": int(time.time() * 1000)}
-        ddoc = {"area": a["area"], "date": today, "items": deals[:300], "t": int(time.time() * 1000)}
+        deals.sort(key=lambda d: (not d.get("m"), d.get("km") or 0))
+        ddoc = {"area": a["area"], "date": today, "items": deals[:450], "t": int(time.time() * 1000)}
         log(json.dumps({"stores": stores_out, "sample": rows_out[:8], "deals": len(deals)}, ensure_ascii=False))
         for col, body in (("prices", doc), ("deals", ddoc)):
             if changed(db, col, key, body):
@@ -482,6 +621,9 @@ async def main():
             else:
                 log(f"  {col}: no change")
     agent(db, fams, area_deals, today_iso)
+    if db is not None and not DRY and GEO_DIRTY[0]:
+        db.collection("meta").document("geo").set({"pts": GEO})
+        log(f"  geo cache saved ({len(GEO)})")
 
 
 asyncio.run(main())

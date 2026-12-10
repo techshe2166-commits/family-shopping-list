@@ -62,7 +62,7 @@ jobs:
     needs: wait
     if: needs.wait.outputs.due == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
