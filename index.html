@@ -46,6 +46,7 @@ h1{font-family:'Varela Round',Rubik,sans-serif;font-weight:400;font-size:clamp(3
 .pricebtn{border:0;background:var(--yel);color:#222;border-radius:10px;padding:7px 14px;min-height:40px;font-size:15px;font-weight:800}
 #pricePane{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 #pricePane[hidden]{display:none}
+.rkh{margin:12px 0 6px;font-size:15px;color:var(--mut);font-weight:600}.rank{list-style:none;margin:0;padding:0;max-height:340px;overflow:auto;border-radius:14px;background:var(--card)}.rank li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);counter-increment:rk}.rank li::before{content:counter(rk);min-width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:700}.rank li.best::before{background:var(--green);color:#fff}.rank .rn{flex:1;min-width:0}.rank .rn small,.rank .rt small{display:block;color:var(--mut);font-size:12px}.rank .rt{font-weight:700;text-align:left;white-space:nowrap}#areaR{border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
 .pz{margin-top:14px}.pz h3{margin:0 0 4px;font-size:19px}.pz .meta{color:var(--mut);font-size:13px;margin-bottom:8px}
 .ptw{overflow-x:auto}.pt{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
 .pt th,.pt td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;white-space:nowrap}
@@ -652,7 +653,7 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
     <div class="bar"><i id="prog" style="width:0"></i></div>
   </div>
   <div class="area"><div class="hbtns"><button class="pricebtn" id="priceBtn" type="button" aria-expanded="false">💰 השוואת מחירים</button><button class="areabtn" id="areaBtn" type="button" hidden>📍 האזור שלי להשוואת מחירים</button><button class="pricebtn" id="instBtn" type="button" hidden>📲 התקנת האפליקציה</button><button class="areabtn" id="helpBtn" type="button">❓ מדריך</button><button class="areabtn" id="bellBtn" type="button">🔔 הפעלת התראות</button><button class="areabtn" id="inviteBtn" type="button" hidden>👨‍👩‍👧 הזמנת המשפחה</button><button class="areabtn" id="outBtn" type="button" hidden>יציאה</button></div>
-    <form class="areaf" id="areaF" hidden><input id="areaIn" maxlength="60" placeholder="עיר או שכונה, למשל: חולון" aria-label="האזור שלי"><button type="submit">שמירה</button></form>
+    <form class="areaf" id="areaF" hidden><input id="areaIn" maxlength="60" placeholder="עיר או שכונה, למשל: חולון" aria-label="האזור שלי"><select id="areaR" aria-label="מרחק חיפוש"><option value="3">עד 3 ק״מ</option><option value="5">עד 5 ק״מ</option><option value="10">עד 10 ק״מ</option><option value="15">עד 15 ק״מ</option></select><button type="submit">שמירה</button></form>
     <div class="sync" id="sync">מתחבר…</div></div>
 </div></header>
 
@@ -904,10 +905,23 @@ $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filt
 $('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
 let priceData=[];
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
+function viewZ(z){
+  const st=Array.isArray(z.stores)?z.stores:[],its=Array.isArray(z.items)?z.items:[];
+  const mine={};Object.values(items).forEach(i=>{if(i&&i.n)mine[i.n]=i});
+  const it=its.filter(r=>mine[r.n]);const qOf=r=>{const q=+mine[r.n].q||1;return q>0?q:1};
+  const med=it.map(r=>{const ok=(r.prices||[]).filter(x=>typeof x==='number').sort((a,b)=>a-b);return ok.length?ok[(ok.length-1)>>1]:0});
+  const idx=st.map((s,i)=>i).filter(i=>typeof st[i].km!=='number'||st[i].km<=myR);
+  const rank=idx.map(i=>{let t=0,est=0,miss=0;it.forEach((r,j)=>{const p=(r.prices||[])[i];if(typeof p==='number'){t+=p*qOf(r);est+=p*qOf(r)}else{miss++;est+=med[j]*qOf(r)}});return{i,s:st[i],t:Math.round(t*100)/100,est:Math.round(est*100)/100,miss}})
+    .filter(x=>x.miss<it.length).sort((a,b)=>(a.miss>it.length/3)-(b.miss>it.length/3)||a.est-b.est);
+  const top=rank.slice(0,4).map(x=>x.i);
+  return {...z,stores:top.map(i=>({...st[i]})),items:its.map(r=>({...r,prices:top.map(i=>(r.prices||[])[i])})),rank,all:idx.length};
+}
+let priceView=[];
 function renderPrices(){
   const el=$('prices');
   if(!priceData.length){el.innerHTML=`<p class="note">עוד אין השוואה. בקרוב היא תתעדכן כאן אוטומטית כל שעה: סכום הסל בכל סופר באזור של כל אחד, ואיפה הכי זול.</p><p class="note">כדי לקבל מחירים מהסניפים הקרובים אליכם, לחצו למעלה על "📍 האזור שלי" וכתבו עיר או שכונה.</p>`;return}
-  el.innerHTML=priceData.map(z=>{
+  priceView=priceData.map(viewZ);
+  el.innerHTML=priceView.map(z=>{
     const st=Array.isArray(z.stores)?z.stores:[];
     // show only what is on this list, and total it with this list's quantities
     const mine={};Object.values(items).forEach(i=>{if(i&&i.n)mine[i.n]=i});
@@ -920,16 +934,18 @@ function renderPrices(){
     const rows=it.map(r=>{const pr=Array.isArray(r.prices)?r.prices:[];const ok=pr.filter(x=>typeof x==='number');const lo=ok.length?Math.min(...ok):null;
       return `<tr><td>${esc(r.n)} <small>×${esc(fmtQ(mine[r.n]))}${r.unit?` · ${esc(r.unit)}`:''}</small></td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}">${fmt(pr[i])}</td>`).join('')}</tr>`}).join('');
     const tot=`<tr class="tot"><td>סה"כ סל</td>${st.map((s,i)=>`<td class="n${i===bi?' best':''}">${fmt(s.total)}${s.missing?`<br><small>חסרים ${esc(s.missing)}</small>`:''}</td>`).join('')}</tr>`;
-    return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><div class="meta">${z.who?esc(z.who)+' · ':''}עודכן ${esc(z.date||'')}</div>${bi>=0&&isFinite(min)?`<div class="win">הכי זול: ${esc(st[bi].name)} · ${fmt(min)}</div>`:''}<div class="ptw"><table class="pt">${head}${rows}${tot}</table></div>${z.note?`<p class="note">${esc(z.note)}</p>`:''}</div>`}).join('');
+    return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><div class="meta">${z.who?esc(z.who)+' · ':''}עודכן ${esc(z.date||'')}</div>${z.rank&&z.rank.length?`<div class="win">הכי זול: ${esc(z.rank[0].s.name)} ${esc(z.rank[0].s.branch||'')} · ${z.rank[0].miss?'≈':''}${fmt(z.rank[0].est)}</div>`:bi>=0&&isFinite(min)?`<div class="win">הכי זול: ${esc(st[bi].name)} · ${fmt(min)}</div>`:''}${rankHtml(z,it.length)}<div class="ptw"><table class="pt">${head}${rows}${tot}</table></div>${z.note?`<p class="note">${esc(z.note)}</p>`:''}</div>`}).join('');
 }
+function rankHtml(z,n){const r=z.rank||[];if(!r.length)return'';
+  return `<h4 class="rkh">כל הסניפים עד ${myR} ק״מ (${r.length}), מהזול ליקר</h4><ol class="rank">${r.map((x,k)=>`<li${k===0?' class="best"':''}><span class="rn">${esc(x.s.name)} <small>${esc(x.s.branch||'')}${typeof x.s.km==='number'?` · ${x.s.km} ק״מ`:''}</small></span><span class="rt">${x.miss?'≈':''}${fmt(x.est)}${x.miss?`<small>${x.miss===1?'מוצר אחד בלי מחיר':x.miss+' מוצרים בלי מחיר'}, הוערך</small>`:''}</span></li>`).join('')}</ol><h4 class="rkh">מחיר כל מוצר ב־4 הזולים</h4>`}
 function togglePrices(open){const p=$('pricePane');p.hidden=!open;$('priceBtn').setAttribute('aria-expanded',open);if(open){renderPrices();p.scrollIntoView({behavior:'smooth',block:'start'})}}
 $('priceBtn').addEventListener('click',()=>togglePrices($('pricePane').hidden));
 $('priceClose').addEventListener('click',()=>togglePrices(false));
-let myArea='',areaDoc=null;
-function showArea(){$('areaBtn').textContent=myArea?'📍 האזור שלי: '+myArea:'📍 בחרו אזור להשוואת מחירים'}
-$('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaIn').focus()}});
+let myArea='',myR=10,areaDoc=null;
+function showArea(){$('areaBtn').textContent=myArea?`📍 אזור חיפוש: ${myArea} · עד ${myR} ק״מ`:'📍 בחרו אזור להשוואת מחירים'}
+$('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaR').value=String(myR);$('areaIn').focus()}});
 $('areaF').addEventListener('submit',async e=>{e.preventDefault();const v=$('areaIn').value.trim().slice(0,60);if(!areaDoc)return;
-  try{await areaDoc.set({city:v,t:Date.now()});myArea=v;showArea();$('areaF').hidden=true;lastUndo=null;toast(v?'האזור נשמר: '+v:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
+  const r=+$('areaR').value||10;try{await areaDoc.set({city:v,r,t:Date.now()});myArea=v;myR=r;showArea();renderPrices();$('areaF').hidden=true;lastUndo=null;toast(v?`נשמר: ${v}, עד ${r} ק״מ`:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
 $('tList').addEventListener('click',()=>{closeSheet();togglePrices(false);closeDrawer();view('list');scrollTo({top:0,behavior:'smooth'})});
 $('tCat').addEventListener('click',()=>view('cat'));
 
@@ -949,7 +965,7 @@ const dealSeen=()=>+localStorage.getItem(DSEEN)||0;
 function dealLine(a){const q=+a.qty||0;let x=q>1&&a.price?'':esc(a.desc||'');
   if(q>1&&a.price)x+=`<b>${q} ב־${fmt(+a.price)}</b> (${fmt(+a.each||a.price/q)} ליח׳${a.reg?` במקום ${fmt(+a.reg)}`:''})`;else if(a.price)x+=' · '+fmt(+a.price)+(a.reg?` במקום ${fmt(+a.reg)}`:'');
   if(a.save>=5)x+=` <span class="save">חיסכון ${a.save}%</span>`;
-  return x+` · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${a.until?' · עד '+esc(a.until):''}`}
+  return x+` · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${typeof a.km==='number'?` (${a.km} ק״מ)`:''}${a.until?' · עד '+esc(a.until):''}`}
 function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length;
   $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
 function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
@@ -1020,7 +1036,7 @@ function renderSheet(){
     const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div><h3 class="xh">כל המבצעים באזור</h3>`;
     if(dealData===null){el.innerHTML=agentBox+'<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
     const mine=new Set(Object.values(items).map(i=>i.n));
-    const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>all.push({...d,area:z.area})));
+    const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>{if(typeof d.km!=='number'||d.km<=myR)all.push({...d,area:z.area})}));
     const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
     all.sort((a,b)=>hit(b)-hit(a));
     const dq=(window._dq||'').trim();
@@ -1402,7 +1418,7 @@ const _rp=renderPrices;
 renderPrices=function(){
   _rp();
   document.querySelectorAll('#prices .pz').forEach((el,zi)=>{
-    const z=priceData[zi];if(!z)return;
+    const z=priceView[zi];if(!z)return;
     const st=Array.isArray(z.stores)?z.stores:[];const it=Array.isArray(z.items)?z.items:[];
     const r=smartSplit(st,it);if(!r)return;
     el.querySelector('.ptw').insertAdjacentHTML('beforebegin',`<div class="split"><b>💡 פיצול חכם: חוסכים ${fmt(r.save)}</b><div>ב${esc(st[r.a].name)}: ${esc(r.A.join(', '))}</div><div>ב${esc(st[r.b].name)}: ${esc(r.B.join(', '))}</div><small>במקום הכול ב${esc(st[r.si].name)} (${fmt(r.single)}), הסל יעלה ${fmt(r.sum)}.</small></div>`);
@@ -1629,7 +1645,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       col={doc:id=>({
         set:val=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
         delete:()=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
-      const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';showArea();
+      const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';myR=a&&[3,5,10,15].includes(+a.r)?+a.r:10;showArea();
       setSync(!navigator.onLine?'off':d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
     },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF)}setSync('err')});

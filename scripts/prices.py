@@ -36,15 +36,16 @@ CHAINS = [  # (factory name, Hebrew name): every grocery chain the scraper knows
     ("SUPER_YUDA", "סופר יודה"),
     ("SUPER_SAPIR", "סופר ספיר"),
     ("FRESH_MARKET_AND_SUPER_DOSH", "פרשמרקט"),
-    ("YELLOW", "יילו"),
     ("ZOL_VEBEGADOL", "זול ובגדול"),
     ("CITY_MARKET_SHOPS", "סיטי מרקט"),
     ("HET_COHEN_NEW_SOURCE", "ח. כהן"),
     ("MESHMAT_YOSEF_1", "משנת יוסף"),
     ("MESHMAT_YOSEF_2", "משנת יוסף"),
 ]
+TIMEOUT = 90  # seconds per download
 MAX_KM = 15      # stores are collected up to this distance; each person picks 3/5/10/15 km in the app
-MAX_STORES = 30  # nearest stores priced per area
+MAX_STORES = 30
+PAR = 5  # stores downloaded at the same time  # nearest stores priced per area
 SKIP_STORE = re.compile(r"אונליין|online|אינטרנט|משלוח|מחסן|לוגיסטי|^\s*be\b|פארם|מרלו|מרכז הפצה", re.I)
 WORK = "/tmp/prices"
 IL = timezone(timedelta(hours=2))
@@ -52,8 +53,11 @@ SA = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
 DRY = not SA or os.environ.get("DRY") == "1"
 
 
+T0 = time.time()
+
+
 def log(*a):
-    print(*a, flush=True)
+    print(f"[{int(time.time() - T0)}s]", *a, flush=True)
 
 
 def area_key(a):
@@ -82,8 +86,17 @@ async def fetch(chain, types, store_id=None, limit=1):
         # today's file may not be out yet early in the morning: fall back to yesterday
         for when in (None, datetime.now(IL) - timedelta(days=1), datetime.now(IL) - timedelta(days=2)):
             scr = ScraperFactory.get(chain)(file_output=DiskFileOutput(out))
-            async for _ in scr.scrape(files_types=types, store_id=store_id, limit=limit, when_date=when):
-                n += 1
+
+            async def run():
+                k = 0
+                async for _ in scr.scrape(files_types=types, store_id=store_id, limit=limit, when_date=when):
+                    k += 1
+                return k
+            try:  # a slow chain server must not hold up everyone else
+                n += await asyncio.wait_for(run(), timeout=TIMEOUT)
+            except asyncio.TimeoutError:
+                log(f"  {chain} {types} store={store_id}: timed out")
+                break
             if n or any(os.scandir(out)):
                 break
         log(f"  {chain} {types} store={store_id}: {n} file(s)")
@@ -539,13 +552,27 @@ async def main():
         except Exception as e:
             log("  geo cache read failed", e)
     load_cbs()
-    stores = {}
+    stores, cache = {}, {}
+    if db is not None:  # branch lists hardly change: download them once a day
+        try:
+            cache = db.collection("meta").document("stores").get().to_dict() or {}
+        except Exception as e:
+            log("  stores cache read failed", e)
+    fresh = time.time() - (cache.get("t") or 0) < 20 * 3600
     for c, _ in CHAINS:
+        if fresh and c in (cache.get("chains") or {}):
+            stores[c] = cache["chains"][c]
+            continue
         try:
             stores[c] = await stores_of(c)
         except Exception as e:
             log(f"  {c}: stores FAILED {e}")
             stores[c] = []
+        if not stores[c] and c in (cache.get("chains") or {}):
+            stores[c] = cache["chains"][c]  # keep yesterday's list if the chain's server is down
+    if db is not None and not DRY and not fresh:
+        db.collection("meta").document("stores").set({"t": time.time(), "chains": stores})
+        log("  stores cache saved")
     today = datetime.now(IL).strftime("%d/%m/%Y %H:%M")
     today_iso = datetime.now(IL).strftime("%Y-%m-%d")
     area_deals = {}
@@ -563,9 +590,17 @@ async def main():
         log(f"  {len(near)} stores within {MAX_KM} km:")
         for x in near:
             log(f"    {x['km']:>5} km  {x['heb']} | {x['st']['name']} | {x['st']['addr']}, {x['city']}")
-        for x in near:
+        sem = asyncio.Semaphore(PAR)
+
+        async def load(x):
+            async with sem:
+                prods = await products_of(x["chain"], x["st"])
+                allp = await promos_of(x["chain"], x["st"], prods, a["items"].keys()) if prods else []
+                return prods, allp
+        got = await asyncio.gather(*(load(x) for x in near), return_exceptions=True)
+        for x, g in zip(near, got):
             chain, heb, st = x["chain"], x["heb"], x["st"]
-            prods = await products_of(chain, st)
+            prods, allp = g if not isinstance(g, Exception) else ({}, [])
             if not prods:
                 ps = prev.get("stores") or []
                 idx = next((i for i, y in enumerate(ps) if y.get("name") == heb and y.get("branch") == st["name"]), None)
@@ -576,7 +611,6 @@ async def main():
                     log(f"  {heb} {st['name']}: no new file, keeping last prices")
                 continue
             cols.append((heb, st, prods, None, x))
-            allp = await promos_of(chain, st, prods, a["items"].keys())
             for d in allp:
                 d.update(store=heb, branch=st["name"], km=x["km"])
             area_deals.setdefault(key, []).extend(allp)
