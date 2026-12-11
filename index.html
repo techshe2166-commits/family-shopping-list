@@ -497,6 +497,11 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .pt td.dl{color:#2f8f3a;font-weight:700}.pt td.dl s{color:var(--mut);font-weight:400;font-size:12px}
 .alts .altx{min-width:40px;padding:6px 10px}
 .hbest .go{background:#2f8f3a;color:#fff}
+.cpn{background:#3b6fd8;color:#fff;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.dfil{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px}.dfil button{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px}.dfil button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.watch{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.watch>b{display:block}.watch small{display:block;color:var(--mut);font-size:13px}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.wchip{background:light-dark(#eef3ff,#26304a);border-radius:999px;padding:4px 6px 4px 10px;display:inline-flex;align-items:center;gap:4px}.wchip button{border:0;background:none;color:var(--mut);font-size:14px;padding:2px 4px}
+.unmute{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:2px 8px;font:inherit;font-size:13px}
 .save{display:inline-block;background:#1f8a4c;color:#fff;border-radius:8px;padding:0 6px;font-weight:700;font-size:12px}
 .inote{display:block;color:var(--mut);font-size:13px;font-style:italic}
 .ntog{display:flex!important;justify-content:space-between;align-items:center;gap:10px}
@@ -1092,7 +1097,7 @@ let myArea='',myR=10,areaDoc=null;
 function showArea(){const b=$('areaBtn'),t=myArea?`אזור חיפוש: ${myArea} · עד ${myR} ק״מ`:'בחרו אזור להשוואת מחירים',ic=b.querySelector('.ic');if(ic){b.innerHTML=ic.outerHTML;b.append(t)}else b.textContent='📍 '+t}
 $('areaBtn').addEventListener('click',()=>{const f=$('areaF');f.hidden=!f.hidden;if(!f.hidden){$('areaIn').value=myArea;$('areaR').value=String(myR);$('areaIn').focus()}});
 $('areaF').addEventListener('submit',async e=>{e.preventDefault();const v=$('areaIn').value.trim().slice(0,60);if(!areaDoc)return;
-  const r=+$('areaR').value||10;try{await areaDoc.set({city:v,r,t:Date.now()});myArea=v;myR=r;showArea();renderPrices();$('areaF').hidden=true;lastUndo=null;toast(v?`נשמר: ${v}, עד ${r} ק״מ`:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
+  const r=+$('areaR').value||10;try{await areaDoc.set({city:v,r,t:Date.now()});myArea=v;myR=r;showArea();renderPrices();dealBadge();renderHome();if(sheetKind)renderSheet();$('areaF').hidden=true;lastUndo=null;toast(v?`נשמר: ${v}, עד ${r} ק״מ`:'האזור נמחק')}catch(err){toast('לא הצלחתי לשמור את האזור')}});
 $('tList').addEventListener('click',()=>{closeSheet();togglePrices(false);closeDrawer();view('list');scrollTo({top:0,behavior:'smooth'})});
 $('tCat').addEventListener('click',()=>view('cat'));
 
@@ -1114,13 +1119,16 @@ function dealLine(a){const q=+a.qty||0;let x=q>1&&a.price?'':esc(a.desc||'');
   if(a.save>=5)x+=` <span class="save">חיסכון ${a.save}%</span>`;
   if(a.low||a.v==='low')x+=` <span class="lowp">🔥 ${lowText(a.lowd)}</span>`;
   if(a.v==='fake')x+=` <span class="fakep">לא באמת זול יותר</span>`;
+  if(a.coupon)x+=` <span class="cpn">🎟️ קופון</span>`;
+  if(a.club)x+=` <span class="cpn">${a.club===2?'💳 למחזיקי כרטיס אשראי':'💳 לחברי מועדון'}</span>`;
   if(typeof a.out==='number')x=`<span class="outp">🔮 ${a.out?`לפי הקצב שלכם ייגמר בעוד כ־${a.out} ימים`:'לפי הקצב שלכם כנראה כבר נגמר'}</span> `+x;
   return x+` · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${typeof a.km==='number'?` (${a.km} ק״מ)`:''}${a.until?' · עד '+esc(a.until):''}`}
 function lowText(d){d=+d||0;return d>=80?'המחיר הכי נמוך ב־3 החודשים האחרונים':d>=55?'המחיר הכי נמוך בחודשיים האחרונים':d>=28?'המחיר הכי נמוך בחודש האחרון':'המחיר הכי נמוך שראינו'}
-function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length;
+function myAlerts(){const no=extra.noDeal||{};return Object.values(dealAlerts).filter(a=>a&&(typeof a.km!=='number'||a.km<=myR)&&!no[a.for]).sort((a,b)=>(b.t||0)-(a.t||0))}
+function dealBadge(){const n=myAlerts().filter(a=>(a.t||0)>dealSeen()).length;
   $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
 function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
-  const fresh=Object.entries(dealAlerts).filter(([k,a])=>!before[k]&&(a.t||0)>dealSeen());
+  const mine=new Set(myAlerts());const fresh=Object.entries(dealAlerts).filter(([k,a])=>!before[k]&&(a.t||0)>dealSeen()&&mine.has(a));
   if(!dealsFirst&&fresh.length&&npref.deals){const a=fresh[0][1];const body=`${a.n}: ${(+a.qty>1&&a.price)?a.qty+' ב־'+fmt(+a.price):a.desc}${a.save>=5?' · חיסכון '+a.save+'%':''} · ${a.store}`;
     lastUndo=null;toast('🏷️ מבצע על '+(a.for||a.n)+' ב'+a.store);
     if(document.hidden&&'Notification' in window&&Notification.permission==='granted')navigator.serviceWorker.ready.then(r=>r.showNotification('🏷️ נמצא מבצע',{body,tag:'shop-deal',icon:'icons/icon-192.png',lang:'he',dir:'rtl'})).catch(()=>{})}
@@ -1182,19 +1190,22 @@ function renderSheet(){
     return;
   }
   if(sheetKind==='deals'){
-    const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0));
+    const al=myAlerts();
     const seen=dealSeen();try{localStorage.setItem(DSEEN,String(Date.now()))}catch(e){}setTimeout(dealBadge,0);
     if(!priceData.length)pricesLoader();
-    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה, ומדלג על "מבצעים" שלא באמת זולים</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div>${altBox()}<h3 class="xh">כל המבצעים באזור</h3>`;
+    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה, ומדלג על "מבצעים" שלא באמת זולים</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span><button type="button" class="ghost altx" data-nodeal="${esc(a.for||'')}" aria-label="לא להתריע יותר על ${esc(a.for||'')}">✕</button></div>`).join(''):`<p class="note">עוד לא נמצא מבצע על המוצרים שלכם עד ${myR} ק״מ. ברגע שיימצא, תקבלו התראה.</p>`}${watchBox()}</div>${altBox()}<h3 class="xh">כל המבצעים עד ${myR} ק״מ</h3>`;
     if(dealData===null){el.innerHTML=agentBox+'<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
     const mine=new Set(Object.values(items).map(i=>i.n));
     const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>{if(typeof d.km!=='number'||d.km<=myR)all.push({...d,area:z.area})}));
-    const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
+    const watch=Object.keys(extra.watch||{});
+    const hit=d=>[...mine,...watch].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
     all.sort((a,b)=>hit(b)-hit(a)||(a.v==='fake')-(b.v==='fake')||(b.v==='low')-(a.v==='low'));
     const dq=(window._dq||'').trim();
-    const shown=dq?all.filter(d=>(String(d.n||'')+' '+String(d.desc||'')+' '+String(d.store||'')).includes(dq)):all;
-    const sbox=`<input id="dealQ" type="search" class="dq" placeholder="🔎 חיפוש מבצע, למשל מטרנה או אושר עד" value="${esc(dq)}" aria-label="חיפוש מבצע">`;
-    el.innerHTML=agentBox+sbox+(dq&&!shown.length?`<p class="note">לא נמצא מבצע על "${esc(dq)}" כרגע.</p>`:'')+(all.length?shown.slice(0,150).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div>${hit(d)?'<span class="tag">ברשימה שלכם</span>':''}</div>`).join('')
+    const df=dealF();
+    const pass=d=>df==='mine'?hit(d):df==='coupon'?!!(d.coupon||d.club):df==='real'?d.v!=='fake':true;
+    const shown=all.filter(pass).filter(d=>!dq||(String(d.n||'')+' '+String(d.desc||'')+' '+String(d.store||'')).includes(dq));
+    const sbox=`<div class="dfil" role="group" aria-label="אילו מבצעים להציג">${[['all','הכול'],['mine','🛒 שלי: ברשימה ובמעקב'],['coupon','🎟️ קופונים ומועדון'],['real','✔️ רק הנחה אמיתית']].map(([k,t])=>`<button type="button" data-df="${k}" aria-pressed="${df===k}">${t}</button>`).join('')}</div><input id="dealQ" type="search" class="dq" placeholder="🔎 חיפוש מבצע, למשל מטרנה או אושר עד" value="${esc(dq)}" aria-label="חיפוש מבצע">`;
+    el.innerHTML=agentBox+sbox+(!shown.length&&all.length?`<p class="note">${dq?`לא נמצא מבצע על "${esc(dq)}" כרגע.`:df==='coupon'?'אין כרגע קופונים או מבצעי מועדון באזור.':'אין כרגע מבצעים שמתאימים לבחירה הזאת.'}</p>`:'')+(all.length?shown.slice(0,150).map(d=>`<div class="xrow${hit(d)?' hot':''}"><div><b>${esc(d.n||'')}</b><small>${dealLine(d)}</small></div>${hit(d)?'<span class="tag">${mine.has(d.match)||[...mine].some(n=>String(d.n||'').includes(n))?'ברשימה שלכם':'במעקב'}</span>':''}</div>`).join('')
       :`<p class="note">עוד אין מבצעים להצגה. הם מתעדכנים כאן אוטומטית כל שעה, לפי האזור שכל אחד בחר ב"📍 האזור שלי".</p>`);
     return;
   }
@@ -1593,6 +1604,17 @@ function altBox(){const L=altList();if(!L.length)return'';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-noalt]');if(!b)return;const n=b.dataset.noalt;
   setExtra(['noAlt',n],1);lastUndo=null;toast(`לא נציע יותר חלופה ל${n}`);if(sheetKind)renderSheet();if(!$('pricePane').hidden)renderPrices()});
 function dealFor(n){const today=new Date().toISOString().slice(0,10);return Object.values(dealAlerts).find(a=>a.for===n&&(!a.until||a.until>=today))}
+/* what the agent watches: products the family follows, and products it should stop alerting about */
+const DF='shoplist.dealF';function dealF(){return localStorage.getItem(DF)||'all'}
+function watchBox(){const w=Object.keys(extra.watch||{}),no=Object.keys(extra.noDeal||{});
+  return `<div class="watch"><b>👀 מוצרים במעקב</b><small>הסוכן יחפש מבצעים גם עליהם, גם כשהם לא ברשימה</small><div class="wchips">${w.map(n=>`<span class="wchip">${esc(n)}<button type="button" data-unwatch="${esc(n)}" aria-label="הפסקת מעקב על ${esc(n)}">✕</button></span>`).join('')}</div><form class="xform" id="watchF"><input id="watchN" maxlength="30" placeholder="למשל: מטרנה, קפה, חיתולים" aria-label="מוצר למעקב"><button class="ghost" type="submit">+ מעקב</button></form>${no.length?`<small>לא מתריע על: ${no.map(n=>`<button type="button" class="unmute" data-unmute="${esc(n)}">${esc(n)} ↺</button>`).join(' ')}</small>`:''}</div>`}
+document.addEventListener('click',e=>{const t=e.target;let b;
+  if(b=t.closest('[data-nodeal]')){const n=b.dataset.nodeal;if(!n)return;setExtra(['noDeal',n],1);lastUndo=null;toast(`הסוכן לא יתריע יותר על ${n}`);renderSheet();dealBadge()}
+  else if(b=t.closest('[data-unmute]')){setExtra(['noDeal',b.dataset.unmute],undefined);renderSheet();dealBadge()}
+  else if(b=t.closest('[data-unwatch]')){setExtra(['watch',b.dataset.unwatch],undefined);renderSheet()}
+  else if(b=t.closest('[data-df]')){try{localStorage.setItem(DF,b.dataset.df)}catch(x){}renderSheet()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='watchF')return;e.preventDefault();const n=$('watchN').value.trim().slice(0,30);if(!n)return;
+  setExtra(['watch',n],Date.now());if((extra.noDeal||{})[n])setExtra(['noDeal',n],undefined);lastUndo=null;toast(`${n} במעקב. הסוכן יחפש עליו מבצעים מהריצה הבאה`);renderSheet()});
 let bestAsk=0;
 function bestStore(){
   const mine=listByName();if(Object.keys(mine).length<2)return null;
@@ -1726,7 +1748,7 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function famList(){return Object.keys(famN).filter(k=>famN[k]).sort((a,b)=>(a!==me)-(b!==me)).map(k=>({id:k,n:String(famN[k])}))}
 function avHTML(cls){const f=famList();return f.length?`<span class="${cls}" aria-hidden="true">${f.slice(0,4).map(x=>`<span style="background:${avColor(x.id)}">${esc(firstName(x.n).slice(0,1))}</span>`).join('')}</span>`:''}
 function greet(){const h=new Date().getHours();return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<22?'ערב טוב':'לילה טוב'}
-function newDeals(){return Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length}
+function newDeals(){return myAlerts().filter(a=>(a.t||0)>dealSeen()).length}
 const HTILES=[
   ['deals','🏷️','מבצעים','#e2392c'],['prices','💰','השוואת מחירים','#e8a33d'],['hist','📊','הוצאות','#2f8f3a'],
   ['lists','⭐','רשימות קבועות','#3b6fd8'],['holiday','🎉','חגים','#8e4bd0'],['recipe','🍲','מתכון','#e07a2c']];
@@ -1743,7 +1765,7 @@ function renderHome(){
   const all=Object.values(items),done=all.filter(i=>i.d).length,left=all.filter(i=>!i.d);
   const cs=cartList(),ci=Math.max(0,cs.findIndex(c=>c.id===curCart)),cur=cs[ci]||{e:'🛒',n:cartName()};
   const myN=firstName(famN[me]);
-  const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  const al=myAlerts()[0];
   const nd=newDeals();
   el.innerHTML=`<div class="htop"><button class="hmenu${nd?' dot':''}" data-h="menu" type="button" aria-label="תפריט"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="hi"><h1 id="hmH">${greet()}${myN?', '+esc(myN):''} <span class="emo">👋</span></h1><small>${esc($('h1t').textContent)}</small></div>${avHTML('avs')}</div>
   <div class="hero"><div class="ht"><h2><span class="emo">${esc(cur.e)}</span> ${esc(cur.n)}</h2>${cs.length>1?`<span class="hc">עגלה ${ci+1} מתוך ${cs.length}</span>`:''}</div>
@@ -2049,7 +2071,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
       items=next;persistLocal();
-      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},...(v.mine&&typeof v.mine==='object'?{mine:v.mine}:{}),diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0,noAlt:v.noAlt&&typeof v.noAlt==='object'?v.noAlt:{}};
+      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},...(v.mine&&typeof v.mine==='object'?{mine:v.mine}:{}),diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0,noAlt:v.noAlt&&typeof v.noAlt==='object'?v.noAlt:{},watch:v.watch&&typeof v.watch==='object'?v.watch:{},noDeal:v.noDeal&&typeof v.noDeal==='object'?v.noDeal:{}};
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
       showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;

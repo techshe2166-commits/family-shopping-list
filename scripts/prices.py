@@ -373,7 +373,11 @@ async def promos_of(chain, store, products, wanted=()):
                 continue
             desc = k["promotiondescription"]
             reg = next((products[c]["p"] for c in codes if c in products), None)
+            # coupons and members-only deals (the official files mark them; ClubId 0 = everyone)
+            coupon = k.get("additionaliscoupon") == "1" or "קופון" in desc
+            club = 2 if "2" in clubs and not clubs & {"0", "1"} else 1 if (clubs and "0" not in clubs) or "מועדון" in desc else 0
             qty, total = multi_buy(desc, k, reg)
+            clubs = {(c.text or "").strip() for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid"}
             d = {"n": names[0], "desc": desc[:80], "until": (k.get("promotionenddate") or "")[:10],
                  "code": next(c for c in codes if c in products), "_codes": [c for c in codes if c in products][:200]}
             if total:
@@ -384,6 +388,10 @@ async def promos_of(chain, store, products, wanted=()):
                 if reg and reg > (total / qty) * 1.01:
                     d["reg"] = reg
                     d["save"] = round(100 * (1 - (total / qty) / reg))
+            if coupon:
+                d["coupon"] = 1
+            if club:
+                d["club"] = club
             out.append(d)
         if out:
             break
@@ -612,12 +620,16 @@ def load_families():
         push = {u: p.get("tok") for u, p in (v.get("push") or {}).items()
                 if isinstance(p, dict) and p.get("tok") and p.get("deals", True) is not False}
         soon = running_out(v.get("buys"), time.time() * 1000)
-        fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often) | set(soon), "soon": soon,
+        watch = {n for n in (v.get("watch") or {}) if isinstance(n, str) and n.strip()}
+        radius = max([int((a or {}).get("r") or 10) for a in (v.get("areas") or {}).values()] or [10])
+        fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often) | set(soon) | watch, "soon": soon,
+                     "r": radius, "mute": set(v.get("noDeal") or {}),
                      "alerts": v.get("dealAlerts") or {}, "push": push})
         for c in cities:
             if area_key(c):
                 a = by_area.setdefault(area_key(c), {"area": c.strip(), "items": dict(COMMON)})
                 a["items"].update(names)
+                a.setdefault("watch", set()).update(watch)
     return db, by_area, fams
 
 
@@ -672,7 +684,8 @@ def agent(db, fams, area_deals, today_iso):
     At most one alert per product per week and a few per run, so it stays useful."""
     now = int(time.time() * 1000)
     for f in fams:
-        pool = [d for k in f["areas"] for d in area_deals.get(k, [])]
+        # only stores within the largest search radius someone in the family chose
+        pool = [d for k in f["areas"] for d in area_deals.get(k, []) if (d.get("km") or 0) <= f.get("r", 10)]
         old = {k: v for k, v in f["alerts"].items() if isinstance(v, dict) and v.get("v") == 2}
         alerts = {k: v for k, v in old.items()
                   if (v.get("until") or "9999") >= today_iso and now - (v.get("t") or 0) < 14 * 864e5}
@@ -682,7 +695,7 @@ def agent(db, fams, area_deals, today_iso):
         for d in pool:
             dn = norm(d["n"]); toks = dn.split()
             hit = next((n for n, ws in stems.items() if ws and toks and toks[0].startswith(ws[0]) and all(w in dn for w in ws)), None)
-            if not hit or (hit, d["store"]) in recent or d.get("v") == "fake":
+            if not hit or (hit, d["store"]) in recent or d.get("v") == "fake" or hit in f.get("mute", ()):
                 continue
             key = hashlib.sha1(f"{d['store']}|{d.get('branch')}|{d['n']}|{d['desc']}".encode()).hexdigest()[:12]
             if key in alerts:
@@ -695,7 +708,7 @@ def agent(db, fams, area_deals, today_iso):
         added = []
         for hit, (_, key, d) in sorted(best.items(), key=lambda kv: kv[1][0], reverse=True)[:5]:
             added.append({**d, "out": f.get("soon", {}).get(hit)})
-            extra = {k: d[k] for k in ("lowd", "km") if d.get(k) is not None}
+            extra = {k: d[k] for k in ("lowd", "km", "coupon", "club") if d.get(k) is not None}
             if d.get("v") == "low":
                 extra["low"] = 1
             if f.get("soon", {}).get(hit) is not None:
@@ -779,7 +792,7 @@ async def main():
         async def load(x):
             async with sem:
                 prods = await products_of(x["chain"], x["st"])
-                allp = await promos_of(x["chain"], x["st"], prods, a["items"].keys()) if prods else []
+                allp = await promos_of(x["chain"], x["st"], prods, list(a["items"].keys()) + sorted(a.get("watch", ()))) if prods else []
                 return prods, allp
         got = await asyncio.gather(*(load(x) for x in near), return_exceptions=True)
         for x, g in zip(near, got):
@@ -810,7 +823,8 @@ async def main():
             area_deals.setdefault(key, []).extend(allp)
             if DRY:
                 mb = [d for d in allp if d.get("qty")]
-                log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy")
+                log(f"  {heb}: {len(allp)} deals, {len(mb)} multi-buy, {sum(1 for d in allp if d.get('coupon'))} coupons, {sum(1 for d in allp if d.get('club'))} club"
+                    + "".join(f" | {d['desc'][:40]}" for d in [d for d in allp if d.get('coupon') or d.get('club')][:3]))
             deals.extend(allp[:25])
         if not cols:
             log("  no stores found for area; skipping")
