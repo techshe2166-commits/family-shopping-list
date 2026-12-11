@@ -504,6 +504,16 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .ntog .sw i{position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:inset-inline-start .2s}
 .ntog[aria-pressed=true] .sw{background:#1f8a4c}.ntog[aria-pressed=true] .sw i{inset-inline-start:21px}
 .tile.lp{transform:scale(.92);transition:transform .45s}
+.row.miss{opacity:.8;box-shadow:inset 0 0 0 2px color-mix(in srgb,#c0392b 45%,transparent)}
+.misst{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:9px;background:color-mix(in srgb,#c0392b 14%,var(--card));color:#c0392b;font-size:12px;font-weight:700}
+.custom .keep{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}.custom .keep input{width:20px;height:20px}
+#shopBar{margin-bottom:10px}
+.shopb{background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 2px 0 color-mix(in srgb,var(--red,#e2392c) 25%,transparent);display:flex;flex-direction:column;gap:6px}
+.shopb .sbt{display:flex;justify-content:space-between;align-items:center}.shopb .sbt b{font-size:16px}.shopb .pc{font:800 22px Rubik,sans-serif}
+.shopb .sbar{height:12px;border-radius:9px;background:var(--soft);overflow:hidden;display:flex}.shopb .sbar i{display:block;height:100%;background:#3f9b3a;transition:width .3s}.shopb .sbar i.m{background:#e07a5f}
+.shopb small{color:var(--mut);font-size:13px}.shopb.fin{box-shadow:0 0 0 2px #3f9b3a}
+.trip{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.trip summary{cursor:pointer;font-size:15px}.trip .tits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.trip .tits span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:10px;padding:3px 8px;font-size:13px}.trip .mart{width:22px;height:22px}
+.shopo{margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:600}
 </style>
 <style>
 /* ===== Home screen, grouped ☰ menu, settings screen ===== */
@@ -798,6 +808,7 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
       <label for="ccat" style="font-size:14px;color:var(--mut)">בקטגוריה</label>
       <select id="ccat"></select>
       <button class="addbtn" id="cadd" type="button">הוספה לרשימה</button>
+      <label class="keep" for="ckeep"><input type="checkbox" id="ckeep"> ⭐ לשמור כמוצר קבוע (יופיע תמיד בין המוצרים)</label>
     </div>
     <div class="tiles" id="tiles"></div>
     <p class="note" id="cnote">לחיצה על מוצר מוסיפה אותו לרשימה. לחיצה נוספת מגדילה את הכמות. לחיצה על התמונה ברשימה פותחת תמונות אמיתיות של המוצר בגוגל.</p>
@@ -822,9 +833,9 @@ const CATS=[
  {id:'fruit',n:'פירות',e:'🍎',c:'#e2392c',items:[['apple','תפוחים','🍎'],['gapple','תפוחים ירוקים','🍏'],['pear','אגסים','🍐'],['orange','תפוזים','🍊'],['lemon','לימונים','🍋'],['banana','בננות','🍌'],['watermelon','אבטיח','🍉'],['melon','מלון','🍈'],['grapes','ענבים','🍇'],['straw','תותים','🍓'],['blue','אוכמניות','🫐'],['cherry','דובדבנים','🍒'],['peach','אפרסקים','🍑'],['mango','מנגו','🥭'],['pine','אננס','🍍'],['kiwi','קיווי','🥝'],['coconut','קוקוס','🥥'],['pomegranate','רימונים','svg:pg'],['plum','שזיפים','🍑'],['apricot','משמשים','🍑'],['nectarine','נקטרינות','🍑'],['fig','תאנים','🍐'],['persimmon','אפרסמון','🍅'],['clementine','קלמנטינות','🍊'],['grapefruit','אשכוליות','🍊'],['dates','תמרים','🌴'],['lychee','ליצ׳י','🍒'],['guava','גויאבות','🍐']]},
  {id:'dairy',n:'חלב וביצים',e:'🥛',c:'#3a7bd5',items:[['milk','חלב','🥛'],['eggs','ביצים','🥚'],['yellow','גבינה צהובה','🧀'],['white','גבינה לבנה','🧀'],['cottage','קוטג׳','🫙'],['yogurt','יוגורט','🥣'],['butter','חמאה','🧈'],['cream','שמנת','🥛'],['labane','לבנה','🫙'],['bulgar','גבינה בולגרית','🧀'],['chocmilk','שוקו','🥛'],['scream','שמנת מתוקה','🥛'],['pudding','מעדן','🍮']]},
  {id:'bread',n:'לחם ומאפים',e:'🍞',c:'#c98a2b',items:[['bread','לחם','🍞'],['pita','פיתות','🫓'],['baguette','באגט','🥖'],['bagel','בייגל','🥯'],['croissant','קרואסונים','🥐'],['pretzel','בייגלה','🥨'],['cake','עוגה','🍰'],['challah','חלה','🍞'],['rolls','לחמניות','🍞'],['tortilla','טורטיות','🫓']]},
- {id:'meat',n:'בשר ודגים',e:'🍗',c:'#b5402f',items:[['chicken','עוף','🍗'],['beef','בשר בקר','🥩'],['minced','בשר טחון','🍖'],['fish','דג','🐟'],['sausage','נקניקיות','🌭'],['shrimp','שרימפס','🍤'],['schnitzel','שניצל','🍗'],['salmon','סלמון','🐟'],['deli','נקניק','🥓']]},
+ {id:'meat',n:'בשר ודגים',e:'🍗',c:'#b5402f',items:[['chicken','עוף','🍗'],['beef','בשר בקר','🥩'],['minced','בשר טחון','🍖'],['fish','דג','🐟'],['sausage','נקניקיות','🌭'],['schnitzel','שניצל','🍗'],['salmon','סלמון','🐟'],['deli','נקניק','🥓']]},
  {id:'pantry',n:'מזווה',e:'🥫',c:'#8a6d3b',items:[['rice','אורז','🍚'],['pasta','פסטה','🍝'],['beans','קטניות','🫘'],['cans','שימורים','🥫'],['oil','שמן זית','🫒'],['salt','מלח','🧂'],['honey','דבש','🍯'],['flour','קמח','🌾'],['tahini','טחינה','🫙'],['nuts','אגוזים','🥜'],['coffee','קפה','☕'],['tea','תה','🍵'],['sugar','סוכר','🍬'],['tuna','טונה','🥫'],['cornflakes','דגני בוקר','🥣'],['ketchup','קטשופ','🍅'],['hummus','חומוס','🫘'],['ptitim','פתיתים','🍚'],['jam','ריבה','🍓'],['spices','תבלינים','🧂'],['canola','שמן קנולה','🫗']]},
- {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['beer','בירה','🍺'],['sodaw','סודה','💧']]},
+ {id:'drinks',n:'שתייה',e:'🧃',c:'#1f9fb0',items:[['water','מים','💧'],['soda','שתייה קלה','🥤'],['juice','מיץ','🧃'],['wine','יין','🍷'],['rwine','יין אדום יבש','🍷'],['wwine','יין לבן','🥂'],['rose','יין רוזה','🍷'],['moscato','מוסקטו','🍾'],['kiddush','יין קידוש מתוק','🍷'],['sparkle','יין מבעבע','🍾'],['beer','בירה','🍺'],['sodaw','סודה','💧']]},
  {id:'snacks',n:'חטיפים ומתוקים',e:'🍫',c:'#a34fb0',items:[['choc','שוקולד','🍫'],['chips','צ׳יפס','🍟'],['popcorn','פופקורן','🍿'],['cookies','עוגיות','🍪'],['candy','סוכריות','🍬'],['bamba','במבה','🥜'],['wafers','ופלים','🧇'],['crackers','קרקרים','🍘']]},
  {id:'frozen',n:'קפואים',e:'🧊',c:'#4a90c2',items:[['icecream','גלידה','🍨'],['pizza','פיצה קפואה','🍕'],['fvegs','ירקות קפואים','🧊'],['fries','צ׳יפס קפוא','🍟'],['bourekas','בורקס','🥐']]},
  {id:'baby',n:'תינוקות',e:'🍼',c:'#d96c9a',items:[['materna','מטרנה','🍼'],['similac','סימילאק','🍼'],['formula','תמ״ל','🍼'],['diapers','חיתולים','🧷'],['wipes','מגבונים לחים','🧻'],['cereal','דייסה לתינוקות','🥣'],['puree','מחית לתינוקות','🥫'],['rash','קרם החתלה','🧴'],['bshampoo','שמפו לתינוקות','🧴'],['pacifier','מוצץ','👶']]},
@@ -854,7 +865,7 @@ const gUrl=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
 const pend=new Map();
 
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
-function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{})}}
+function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{}),...(it.x&&!it.d?{x:1}:{})}}
 function sched(id){
   persistLocal();
   clearTimeout(pend.get(id));
@@ -872,7 +883,7 @@ function setSync(s){
   $('sync').textContent={ok:'✓ מסונכרן עם כל המשפחה',ro:'צפייה בלבד',local:'נשמר במכשיר הזה',off:'📴 אין רשת. הכול נשמר בטלפון ויישלח לבד כשהרשת תחזור',out:'צריך להתחבר',err:'לא הצלחתי לשמור, נסו שוב',wait:'מתחבר…'}[s]||'';
 }
 
-const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['עגבני',PROD['p-tomato']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']],['פמפרס',PROD['p-diapers']],['האגיס',PROD['p-diapers']],['טיטול',PROD['p-diapers']],['חיתול',PROD['p-diapers']],['מגבונ',PROD['p-wipes']],['תמ"ל',PROD['p-formula']],['נוטרילון',PROD['p-formula']]]).sort((a,b)=>b[0].length-a[0].length);
+const KW=Object.values(PROD).map(p=>{let k=p.n;if(k.length>3&&/(ים|ות)$/.test(k))k=k.slice(0,-2);return[k,p]}).concat([['עגבני',PROD['p-tomato']],['פרגית',PROD['p-chicken']],['חזה',PROD['p-chicken']],['גבינ',PROD['p-yellow']],['חלב',PROD['p-milk']],['מים',PROD['p-water']],['פמפרס',PROD['p-diapers']],['האגיס',PROD['p-diapers']],['טיטול',PROD['p-diapers']],['חיתול',PROD['p-diapers']],['מגבונ',PROD['p-wipes']],['תמ"ל',PROD['p-formula']],['נוטרילון',PROD['p-formula']],['שרימפ',{id:'p-shrimp',n:'שרימפס',e:'🍤',c:'meat'}],['קבר',PROD['p-rwine']],['מרלו',PROD['p-rwine']],['שרדונה',PROD['p-wwine']],['סוביניון',PROD['p-wwine']],['למברוסקו',PROD['p-rose']],['קאווה',PROD['p-sparkle']],['שמפני',PROD['p-sparkle']],['פרוסקו',PROD['p-sparkle']],['קידוש',PROD['p-kiddush']]]).sort((a,b)=>b[0].length-a[0].length);
 function guessP(n){n=String(n||'');const m=KW.find(([k])=>n.includes(k));return m?m[1]:null}
 function picOf(p){
   if(PROD[p.id])return PROD[p.id].e;
@@ -899,23 +910,21 @@ function picHTML(p){
 
 /* products the family typed themselves stay as tiles (family doc field mine) */
 function mineList(){
-  let m=extra.mine;
-  if(!m||typeof m!=='object'){m={};Object.entries(extra.buys||{}).forEach(([id,v])=>{if(id.startsWith('c-')&&v&&v.n)m[id]={n:v.n,e:v.e,c:v.c,t:(v.d||[]).slice(-1)[0]||0}})}
+  const m=extra.mine&&typeof extra.mine==='object'?extra.mine:{};
   const seen=new Set(Object.values(PROD).map(x=>x.n));
-  return Object.entries(m).filter(([id,v])=>v&&v.n&&!seen.has(v.n)&&(seen.add(v.n),true)).map(([id,v])=>({id,n:String(v.n),e:v.e||'🛒',c:CAT[v.c]?v.c:'pantry'}));
+  return Object.entries(m).filter(([id,v])=>v&&v.n&&v.k&&!seen.has(v.n)&&(seen.add(v.n),true)).map(([id,v])=>({id,n:String(v.n),e:v.e||'🛒',c:CAT[v.c]?v.c:'pantry'}));
 }
 function rememberMine(p){
   if(!String(p.id).startsWith('c-')||Object.values(PROD).some(x=>x.n===p.n))return;
   const cur=mineList();if(cur.some(x=>x.n===p.n))return;
-  const m={};cur.forEach(x=>m[x.id]={n:x.n,e:x.e,c:x.c});m[p.id]={n:p.n,e:p.e,c:p.c,t:Date.now()};
+  const m={};cur.forEach(x=>m[x.id]={n:x.n,e:x.e,c:x.c,k:1});m[p.id]={n:p.n,e:p.e,c:p.c,t:Date.now(),k:1};
   setExtra(['mine'],m);
 }
-function forgetMine(id){const m={};mineList().forEach(x=>{if(x.id!==id)m[x.id]={n:x.n,e:x.e,c:x.c}});setExtra(['mine'],m);renderTiles()}
+function forgetMine(id){const m={};mineList().forEach(x=>{if(x.id!==id)m[x.id]={n:x.n,e:x.e,c:x.c,k:1}});setExtra(['mine'],m);renderTiles()}
 /* fruit that is only sold in season in Israel: months it shows as a tile */
 const SEASON={watermelon:[5,6,7,8,9],melon:[5,6,7,8,9],cherry:[5,6,7],peach:[5,6,7,8,9],nectarine:[5,6,7,8,9],apricot:[5,6,7],plum:[6,7,8,9],fig:[6,7,8,9,10],grapes:[6,7,8,9,10],mango:[7,8,9,10],lychee:[7,8,9],pomegranate:[8,9,10,11,12],persimmon:[9,10,11,12,1],guava:[9,10,11,12],clementine:[11,12,1,2,3],straw:[11,12,1,2,3,4,5]};
 const inSeason=p=>{const m=SEASON[String(p.id).replace(/^p-/,'')];return !m||m.includes(new Date().getMonth()+1)};
 function add(p,q){
-  if(!items[p.id])rememberMine(p);
   const ex=items[p.id];
   if(ex){ex.u=ex.u||defUnit(ex.id,ex.n);ex.q=fixQ(ex.q+(q||stepOf(ex)),ex.u);ex.d=false}
   else{const u=UNAME[p.u]?p.u:defUnit(p.id,p.n);items[p.id]={id:p.id,n:p.n,e:p.e,c:p.c,u,q:fixQ(q||1,u),d:false,t:Date.now(),by:me,...(p.al?{al:p.al}:{})};const di=dietIssues(items[p.id]);if(di.length){lastUndo=null;toast(`⚠️ ${p.n}: ${di.map(k=>DIET_WARN[k]).join(', ')}`)}}
@@ -923,7 +932,7 @@ function add(p,q){
 }
 function setQ(id,dq){const it=items[id];if(!it)return;if(dq<0&&atMin(it)){remove([id],`${it.n} הוסר מהרשימה`);return}it.u=it.u||defUnit(it.id,it.n);it.q=fixQ(it.q+dq*stepOf(it),it.u);sched(id);render()}
 function cycleU(id){const it=items[id];if(!it)return;const order=['u','kg','pk'];const nu=order[(order.indexOf(uOf(it))+1)%3];it.q=nu==='kg'?1:fixQ(it.q,nu);it.u=nu;sched(id);render()}
-function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it.d;sched(id);lastUndo=[prev];render();toast(it.d?`✓ ${it.n} בעגלה`:`${it.n} חזר לרשימה`)}
+function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it.d;if(it.d)delete it.x;sched(id);lastUndo=[prev];render();toast(it.d?`✓ ${it.n} בעגלה`:`${it.n} חזר לרשימה`)}
 function remove(ids,msg){
   const gone=ids.map(id=>items[id]).filter(Boolean);
   if(!gone.length)return;
@@ -955,13 +964,13 @@ function render(){
     $('list').innerHTML=budgetBox()+outBox()+`<div class="empty"><span class="emo">🧺</span>עוד לא הוספתם כלום.<br>בחרו מוצרים מהקטגוריות כדי להתחיל.<br><br><button class="ghost" data-go="cat">לבחירת מוצרים</button></div>`;
   }else{
     $('list').innerHTML=budgetBox()+outBox()+orderedCats().map(c=>{
-      const g=all.filter(i=>i.c===c.id).sort((a,b)=>(a.d-b.d)||(a.t-b.t));
+      const g=all.filter(i=>i.c===c.id).sort((a,b)=>((a.d?2:a.x?1:0)-(b.d?2:b.x?1:0))||(a.t-b.t));
       if(!g.length)return'';
       const left=g.filter(i=>!i.d).length;
       return `<div class="grp" style="--cc:${c.c}"><h3 class="gh"><span class="emo">${c.e}</span>${c.n}${left?`<span class="cnt">${left}</span>`:''}</h3>`+g.map(i=>`
-      <div class="row${i.d?' done':''}">
+      <div class="row${i.d?' done':''}${i.x&&!i.d?' miss':''}">
         <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
-        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button><button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
+        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.x&&!i.d?'<span class="misst">🚫 לא היה בסופר</span>':''}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button>${i.d?'':`<button class="rm" data-miss="${esc(i.id)}">${i.x?'בכל זאת נמצא':'לא היה בסופר'}</button>`}${String(i.id).startsWith('c-')?`<button class="rm" data-keep="${esc(i.id)}">${mineList().some(m=>m.n===i.n)?'★ מוצר קבוע':'☆ לשמור כקבוע'}</button>`:''}<button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
         <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="${atMin(i)?'הסרה':'פחות'}">−</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
         <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
       </div>`).join('')+'</div>';
@@ -997,8 +1006,8 @@ function renderTiles(){
 function addCustom(){
   const n=$('q').value.trim().slice(0,60);if(!n)return;
   const p=Object.values(PROD).find(x=>x.n===n)||Object.values(items).find(x=>x.n===n);
-  if(p){add(p)}else{const g=guessP(n);const c=(!$('ccat').dataset.touched&&g&&CAT[g.c])?g.c:$('ccat').value;add({id:'c-'+Date.now().toString(36),n,e:g?g.e:CAT[c].e,c})}
-  $('q').value='';delete $('ccat').dataset.touched;renderTiles();
+  if(p){add(p)}else{const g=guessP(n);const c=(!$('ccat').dataset.touched&&g&&CAT[g.c])?g.c:$('ccat').value;const np={id:'c-'+Date.now().toString(36),n,e:g?g.e:CAT[c].e,c};add(np);if($('ckeep').checked)rememberMine(np)}
+  $('q').value='';$('ckeep').checked=false;delete $('ccat').dataset.touched;renderTiles();
 }
 function view(v){
   document.body.dataset.view=v;
@@ -1841,6 +1850,97 @@ drawNotif=function(){const el=$('notifL');if(!el)return;el.innerHTML=[['fam','�
 if(npref.budget===undefined)npref.budget=true;
 const _bc=budgetCheck;budgetCheck=function(b){if(npref.budget===false)return;_bc(b)};
 drawNotif();
+/* ---- shopping mode, "not in the store" mark, back gesture (feedback from the supermarket) ---- */
+$('list').insertAdjacentHTML('beforebegin','<div id="shopBar" hidden></div>');
+$('list').addEventListener('click',e=>{
+  const m=e.target.closest('[data-miss]');
+  if(m){const it=items[m.dataset.miss];if(!it)return;const prev={...it};if(it.x)delete it.x;else it.x=1;sched(it.id);render();sharePresence(shopStat());lastUndo=[prev];toast(it.x?`🚫 ${it.n}: לא היה בסופר. נשאר ברשימה לפעם הבאה`:`${it.n} חזר לרשימה`);return}
+  const k=e.target.closest('[data-keep]');
+  if(k){const it=items[k.dataset.keep];if(!it)return;const cur=mineList().find(x=>x.n===it.n);if(cur)forgetMine(cur.id);else rememberMine(it);render();lastUndo=null;toast(cur?`${it.n} כבר לא מוצר קבוע`:`⭐ ${it.n} נשמר כמוצר קבוע ויופיע תמיד בין המוצרים`)}
+});
+function shopStat(){const all=Object.values(items),done=all.filter(i=>i.d).length,miss=all.filter(i=>!i.d&&i.x).length;
+  return{all:all.length,done,miss,left:all.length-done-miss,p:all.length?Math.round(done/all.length*100):0}}
+/* someone else from the family is in the store right now */
+function othersShopping(){const S=extra.shop&&typeof extra.shop==='object'?extra.shop:{};const now=Date.now();
+  return Object.entries(S).filter(([u,v])=>u!==me&&v&&now-(+v.t||0)<45*60e3&&(+v.p||0)<100).map(([u,v])=>({n:firstName(famN[u])||'מישהו מהמשפחה',p:+v.p||0}))}
+let shopW={p:-1,t:0},shopT=0;
+function sharePresence(st){
+  if(!me||!extraSave)return;
+  const active=st.done>0;const mine=(extra.shop||{})[me];
+  if(!active){if(mine){setExtra(['shop',me],undefined);shopW={p:-1,t:0}}return}
+  if(st.p===shopW.p)return;
+  const write=()=>{const s=shopStat();if(!s.done)return;shopW={p:s.p,t:Date.now()};setExtra(['shop',me],{t:Date.now(),p:s.p,l:s.left})};
+  clearTimeout(shopT);
+  if(Date.now()-shopW.t>60e3||st.p===100||shopW.p<0)write();else shopT=setTimeout(write,60e3);
+}
+function paintShop(){
+  const el=$('shopBar');const st=shopStat();const oth=othersShopping();
+  let h='';
+  if(st.all&&st.done){
+    const fin=st.left===0;
+    h=`<div class="shopb${fin?' fin':''}"><div class="sbt"><b>${fin?'🎉 סיימתם את הקנייה!':'🛒 באמצע קנייה'}</b><span class="pc">${st.p}%</span></div>
+      <div class="sbar"><i style="width:${st.p}%"></i>${st.miss?`<i class="m" style="width:${st.miss/st.all*100}%"></i>`:''}</div>
+      <small>${st.done} מתוך ${st.all} בעגלה${st.left?` · נשארו ${st.left}`:''}${st.miss?` · ${st.miss} לא היו בסופר`:''}</small>
+      ${fin?`<button class="addbtn" type="button" data-shopend>✓ סיום קנייה${st.miss?' (מה שלא היה נשאר ברשימה)':''}</button>`:''}</div>`;
+  }
+  if(oth.length)h+=`<div class="shopo">🛒 ${oth.map(o=>`${esc(o.n)} בסופר עכשיו · ${o.p}%`).join(' · ')}</div>`;
+  el.innerHTML=h;el.hidden=!h;
+}
+$('shopBar').addEventListener('click',e=>{if(e.target.closest('[data-shopend]'))$('clearDone').click()});
+const _toggle2=toggle;toggle=function(id){_toggle2(id);sharePresence(shopStat())};
+$('clearDone').addEventListener('click',()=>setTimeout(()=>sharePresence(shopStat()),0));
+const _render2=render;render=function(){_render2();paintShop()};
+const _home2=renderHome;renderHome=function(){_home2();const el=$('homePane');if(!el||document.body.dataset.view!=='home')return;
+  const st=shopStat(),oth=othersShopping(),hero=el.querySelector('.hero p');
+  if(hero&&st.done)hero.innerHTML=`🛒 באמצע קנייה · <b>${st.p}%</b> · ${st.done} מתוך ${st.all} בעגלה${st.miss?` · ${st.miss} לא היו`:''}`;
+  if(oth.length&&el.querySelector('.hero'))el.querySelector('.hero').insertAdjacentHTML('afterend',`<div class="shopo">🛒 ${oth.map(o=>`${esc(o.n)} בסופר עכשיו · ${o.p}%`).join(' · ')}</div>`)};
+
+/* every finished shop is kept with its date and what was in the cart (family doc field trips, last 30) */
+const _recordTrip2=recordTrip;recordTrip=function(gone){
+  _recordTrip2(gone);if(!gone.length)return;
+  const t=Date.now();
+  const miss=Object.values(items).filter(i=>i.x&&!i.d).map(i=>i.n).slice(0,40);
+  setExtra(['trips',String(t)],{t,by:me||'',cart:cartName(),it:gone.slice(0,80).map(i=>({id:i.id,n:i.n,e:i.e,c:i.c,u:uOf(i),q:i.q})),...(miss.length?{miss}:{})});
+  Object.keys(extra.trips||{}).sort().slice(0,-30).forEach(k=>setExtra(['trips',k],undefined));
+};
+const _rs3=renderSheet;renderSheet=function(){
+  _rs3();if(sheetKind!=='hist')return;
+  const T=Object.values(extra.trips||{}).filter(x=>x&&Array.isArray(x.it)).sort((a,b)=>b.t-a.t);
+  const dt=t=>{const d=new Date(t);return `${d.getDate()}.${d.getMonth()+1} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  $('sheetBody').insertAdjacentHTML('beforeend',`<h3 class="xh">🧾 הקניות האחרונות</h3>`+(T.length?T.map(x=>`<details class="trip"><summary><b>${dt(x.t)}</b> · ${x.it.length} מוצרים${x.miss?` · ${x.miss.length} לא היו`:''}${x.by&&x.by!==me&&famN[x.by]?` · ${esc(firstName(famN[x.by]))}`:''}</summary>
+    <div class="tits">${x.it.map(i=>`<span>${miniPic(i)} ${esc(i.n)}${i.u&&i.u!=='u'||+i.q>1?` <small>×${esc(fmtQ({u:i.u||'u',q:i.q||1}))}</small>`:''}</span>`).join('')}</div>
+    ${x.miss?`<p class="note">🚫 לא היו בסופר: ${esc(x.miss.join(', '))}</p>`:''}<button class="ghost" type="button" data-tripagain="${x.t}">🔁 הכול שוב לרשימה</button></details>`).join(''):'<p class="note">כשמסיימים קנייה, כל קנייה נשמרת כאן עם התאריך ומה היה בעגלה.</p>'));
+};
+$('sheetBody').addEventListener('click',e=>{const b=e.target.closest('[data-tripagain]');if(!b)return;const x=(extra.trips||{})[b.dataset.tripagain];if(!x)return;
+  const prev=[];x.it.forEach(i=>{const cur=Object.values(items).find(y=>y.n===i.n);if(cur&&!cur.d)return;prev.push(items[i.id]?{...items[i.id]}:{id:i.id,_del:true});add({id:i.id,n:i.n,e:i.e,c:i.c,u:i.u},i.u==='kg'?(+i.q||1):undefined);if(items[i.id]&&i.u!=='kg'){items[i.id].q=fixQ(+i.q||1,items[i.id].u);sched(i.id)}});
+  render();lastUndo=prev.length?prev:null;toast(prev.length?`${prev.length} מוצרים נוספו לרשימה`:'הכול כבר ברשימה')});
+/* Android back gesture: close what is open, one step at a time, instead of leaving the app.
+   History steps are added only right after a tap (Chrome skips steps added without one). */
+function startView(){return localStorage.getItem('shoplist.start')==='list'?'list':'home'}
+const LAYERS=[
+  [()=>!$('onb').hidden,()=>closeGuide()],
+  [()=>!$('setPane').hidden,()=>closeSettings()],
+  [()=>!$('drawer').hidden,()=>closeDrawer()],
+  [()=>!$('sheet').hidden,()=>closeSheet()],
+  [()=>!$('pricePane').hidden,()=>{togglePrices(false);if(typeof tabState==='function')tabState()}],
+  [()=>document.body.dataset.view==='cat'&&startView()==='list',()=>view('list')],
+  [()=>document.body.dataset.view!==startView()&&!(document.body.dataset.view==='cat'&&startView()==='list'),()=>view(startView())]
+];
+const depth=()=>$('login').hidden?LAYERS.filter(([o])=>o()).length:0;
+const hDepth=()=>(history.state&&+history.state.sl)||0;
+let skipPops=0;
+function syncBack(){
+  const d=depth(),h=hDepth();
+  if(d>h){for(let i=h+1;i<=d;i++)history.pushState({sl:i},'')}
+  else if(d<h){skipPops+=h-d;history.go(d-h)}
+}
+document.addEventListener('click',()=>setTimeout(syncBack,0),true);
+document.addEventListener('submit',()=>setTimeout(syncBack,0),true);
+addEventListener('popstate',()=>{
+  if(skipPops>0){skipPops--;return}
+  const want=hDepth();let guard=8;
+  while(depth()>want&&guard--){const top=LAYERS.find(([o])=>o());if(!top)break;top[1]()}
+});
 view(localStorage.getItem('shoplist.start')==='list'?'list':'home');
 showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(!(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey))maybeGuide();
 
@@ -1953,6 +2053,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
       showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;
+      extra.shop=v.shop&&typeof v.shop==='object'?v.shop:{};extra.trips=v.trips&&typeof v.trips==='object'?v.trips:{};
       col={doc:id=>({
         set:val=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
         delete:()=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};

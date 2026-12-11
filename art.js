@@ -419,6 +419,42 @@ A.wine=lg('wn-b',0,0,1,0,'0 #6a1a2a','.5 #3a0a14','1 #1a0408')+lg('wn-g',0,0,1,0
 <path d="M12 34h18v14H12z" fill="#f6efdc"/><path d="M15 39h12M16 43h10" stroke="#8a1a2a" stroke-width="1.2"/><path d="M15 26v28" stroke="#fff" stroke-width="1.6" opacity=".3"/>
 <path d="M38 22h18q1 14-9 16-10-2-9-16z" fill="url(#wn-g)" stroke="#c8d0da" stroke-width=".8"/><path d="M39 29h16q-1 8-8 9-7-1-8-9z" fill="#9a1a2e"/>
 <path d="M47 38v16M41 57q6-3 12 0" stroke="#c8d0da" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+/* wine types: each bottle and glass looks like the real thing on the shelf */
+const BORDO='M17 4h6v12q0 2 2 3l3 2q2 2 2 5v30q0 3-3 3H13q-3 0-3-3V26q0-3 2-5l3-2q2-1 2-3z';
+const FLUTE='M17.5 3h5v14q0 4 3 8t3 10v20q0 3-3 3h-11q-3 0-3-3V35q0-6 3-10t3-8z';
+const wglass=(id,c1,c2)=>lg(id+'-gl',0,0,1,0,'0 #fff .55','1 #dfe6ee .3')+lg(id+'-wl',0,0,0,1,'0 '+c1,'1 '+c2)+
+`<path d="M38 22h18q1 14-9 16-10-2-9-16z" fill="url(#${id}-gl)" stroke="#c8d0da" stroke-width=".8"/><path d="M39 29h16q-1 8-8 9-7-1-8-9z" fill="url(#${id}-wl)"/><ellipse cx="47" cy="29" rx="8" ry="1.2" fill="#fff" opacity=".35"/>
+<path d="M47 38v16M41 57q6-3 12 0" stroke="#c8d0da" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M41 24q-1 6 1 10" stroke="#fff" stroke-width="1.2" fill="none" opacity=".8"/>`;
+A.rwine=lg('rw-b',0,0,1,0,'0 #2f4a2a','.45 #14261a','1 #060d08')+SH(22)+
+`<path d="${BORDO}" fill="url(#rw-b)"/><path d="M16.5 3h7v10h-7z" fill="#7a0f22"/><path d="M16.5 11h7" stroke="#c8a24a" stroke-width=".8"/>
+<path d="M10 34h20v16H10z" fill="#f4ecd8"/><path d="M13 37h14" stroke="#7a0f22" stroke-width="1.4"/><path d="M15 41h10M16 44h8" stroke="#3a2a1a" stroke-width=".8"/><circle cx="20" cy="47.3" r="1.3" fill="#c8a24a"/>
+<path d="M13 26v28" stroke="#fff" stroke-width="1.6" opacity=".25" stroke-linecap="round"/>`+wglass('rw','#a0182e','#5a0614');
+A.wwine=lg('ww-b',0,0,1,0,'0 #eef2c2','.45 #d2d888','1 #96a24a')+SH(22)+
+`<path d="${FLUTE}" fill="url(#ww-b)" opacity=".95"/><path d="M11 30h18v25q0 3-3 3H14q-3 0-3-3z" fill="#e8d25a" opacity=".55"/><path d="M17 2.5h6v9h-6z" fill="#d8c27a"/>
+<path d="M11 38h18v12H11z" fill="#fffdf4"/><path d="M14 41h12" stroke="#4a7a2a" stroke-width="1.3"/><path d="M15 44.5h10M16.5 47h7" stroke="#6a6a5a" stroke-width=".8"/>
+<path d="M14 27v28" stroke="#fff" stroke-width="1.8" opacity=".55" stroke-linecap="round"/>`+wglass('ww','#f6e89a','#e0c24a');
+A.rose=lg('ro-b',0,0,1,0,'0 #ffd2da','.45 #f29aaa','1 #c2566e')+SH(22)+
+`<path d="${FLUTE}" fill="url(#ro-b)"/><path d="M17 2.5h6v9h-6z" fill="#f4f0ee"/><path d="M17 9.5h6" stroke="#e8a0b0" stroke-width=".8"/>
+<path d="M11 38h18v12H11z" fill="#fff"/><path d="M14 41h12" stroke="#c2566e" stroke-width="1.3"/><path d="M15 44.5h10M16.5 47h7" stroke="#8a6a70" stroke-width=".8"/>
+<path d="M14 27v28" stroke="#fff" stroke-width="1.8" opacity=".6" stroke-linecap="round"/>`+wglass('ro','#f8a8b6','#e0708a');
+A.moscato=lg('mo-b',0,0,1,0,'0 #7aa8ff','.45 #2f62d8','1 #12338a')+SH(22)+
+`<path d="${FLUTE}" fill="url(#mo-b)"/><path d="M17 2.5h6v9h-6z" fill="#c0c8d8"/><path d="M17 9.5h6" stroke="#8a96aa" stroke-width=".8"/>
+<path d="M11 37h18v13H11z" fill="#eaf0ff"/><path d="M14 40.5h12" stroke="#2f62d8" stroke-width="1.4"/><path d="M15 44h10M16.5 46.6h7" stroke="#5a6a8a" stroke-width=".8"/><path d="M20 30l.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.9-1.6.9.3-1.8-1.3-1.2 1.8-.3z" fill="#fff" opacity=".8"/>
+<path d="M14 27v28" stroke="#fff" stroke-width="1.8" opacity=".4" stroke-linecap="round"/>`+wglass('mo','#fbefb0','#eed36a')+
+`<g fill="#fff" opacity=".9"><circle cx="45" cy="34" r=".7"/><circle cx="48" cy="32" r=".6"/><circle cx="50" cy="35" r=".5"/></g>`;
+A.kiddush=lg('kd-b',0,0,1,0,'0 #7a1a3a','.45 #4a0620','1 #22020e')+lg('kd-c',0,0,1,0,'0 #8a96a4','.35 #f4f6f8','.6 #c8d0da','1 #7a8694')+SH(24)+
+`<path d="M16 6h8v10q0 3 4 5 5 3 5 9v25q0 3-3 3H10q-3 0-3-3V30q0-6 5-9 4-2 4-5z" fill="url(#kd-b)"/><path d="M15.5 3h9v9h-9z" fill="#c8a24a"/><path d="M15.5 7h9" stroke="#8a6a1a" stroke-width=".8"/>
+<path d="M7 35h26v15H7z" fill="#e8c86a"/><path d="M7 35h26M7 50h26" stroke="#8a6a1a" stroke-width=".8"/><path d="M11 40h18" stroke="#6a0a24" stroke-width="1.6"/><path d="M13 44h14M15 47h10" stroke="#6a0a24" stroke-width=".8"/>
+<path d="M10 28v26" stroke="#fff" stroke-width="1.6" opacity=".25" stroke-linecap="round"/>
+<path d="M38 26h18l-1.5 9q-1.5 6-7.5 7-6-1-7.5-7z" fill="url(#kd-c)"/><ellipse cx="47" cy="26" rx="9" ry="1.8" fill="#6a0a24"/><path d="M38 29h18" stroke="#7a8694" stroke-width=".7"/>
+<path d="M46 42h2v8h-2z" fill="url(#kd-c)"/><path d="M40 57q0-5 7-6 7 1 7 6z" fill="url(#kd-c)"/>`;
+A.sparkle=lg('spk-b',0,0,1,0,'0 #4a6a2a','.45 #23381a','1 #0d1608')+lg('spk-f',0,0,1,0,'0 #a8822a','.4 #f2d67a','1 #a8822a')+lg('spk-l',0,0,0,1,'0 #fbeaa0','1 #e8c24a')+SH(22)+
+`<path d="M17 4h6v12q0 3 3 5 4 3 4 8v27q0 3-3 3H13q-3 0-3-3V29q0-5 4-8 3-2 3-5z" fill="url(#spk-b)"/><path d="M16 2h8l1 20H15z" fill="url(#spk-f)"/><path d="M15.4 14h9.2" stroke="#8a6a1a" stroke-width=".8"/>
+<path d="M10 36h20v14H10z" fill="#f8f2e2"/><path d="M13 40h14" stroke="#b8922a" stroke-width="1.4"/><path d="M15 43.5h10M16.5 46.2h7" stroke="#3a3a2a" stroke-width=".8"/>
+<path d="M13 28v26" stroke="#fff" stroke-width="1.6" opacity=".25" stroke-linecap="round"/>
+<path d="M43 14h10q1 17-5 20-6-3-5-20z" fill="#eef3f8" stroke="#c8d0da" stroke-width=".8" opacity=".9"/><path d="M43.4 19h9.2q0 12-4.6 14.6-4.6-2.6-4.6-14.6z" fill="url(#spk-l)"/>
+<g fill="#fff"><circle cx="47" cy="30" r=".7"/><circle cx="49.5" cy="26" r=".6"/><circle cx="46.5" cy="23" r=".5"/><circle cx="50" cy="21" r=".6"/><circle cx="48" cy="17" r=".5"/></g>
+<path d="M48 34v18M43 56q5-3 10 0" stroke="#c8d0da" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
 A.beer=lg('br2-b',0,0,1,0,'0 #8a5a1a','.5 #5a3408','1 #2a1604')+lg('br2-g',0,0,1,0,'0 #ffd25a','1 #e8920a')+SH(22)+
 `<path d="M17 6h6v10q0 3 3 6t3 10v24q0 3-3 3H14q-3 0-3-3V32q0-7 3-10t3-6z" fill="url(#br2-b)"/><rect x="16.5" y="3" width="7" height="5" rx="1" fill="#d8b42a"/><path d="M11 34h18v12H11z" fill="#f2e2b0"/><path d="M14 40h12" stroke="#8a1a1a" stroke-width="1.6"/>
 <path d="M35 24h18l-2 32q-7 2-14 0z" fill="url(#br2-g)"/><path d="M33 22q2-6 8-4 3-4 7-1 5-2 7 3 1 4-2 6H35q-3-1-2-4z" fill="#fffaf0"/>

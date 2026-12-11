@@ -399,6 +399,8 @@ async def promos_of(chain, store, products, wanted=()):
 
 
 STOP = {"של", "עם", "ללא", "בטעם", "טרי", "טריים", "טריות"}
+VARIANT = ("ירוק", "סגול", "שאלוט", "בייבי", "מיני", "ננסי", "פרימיום", "מארז", "סלסל", "גבעול", "ארוז", "אשכול", "שלמות", "קצוצ", "קוקוס", "להקצפה", "שקדים", "סויה", "שיבולת")
+PACK = re.compile(r"\d\s*(ק ?ג|קילו|גר|גרם|יח)")
 
 
 def stem(w):
@@ -439,13 +441,18 @@ def match(name, prods, weighed_hint, keep=None):
         return None
     if DRY:
         log("      cands:", " | ".join(sorted({c["p"]["n"] for c in cands}, key=len)[:10]))
-    for key in ("exact", "proc_ok"):
+    qn = norm(name)
+    for key in ("exact", "proc_ok", "variant", "weighed"):
         if key == "exact":
             sub = [c for c in cands if c["exact"]]
         elif key == "proc_ok":
             sub = [c for c in cands if not c["proc"]]
+        elif key == "variant":
+            # "בצל" is not green onion, shallots or a baby/mini pack
+            sub = [c for c in cands if not any(v in norm(c["p"]["n"]) and v not in qn for v in VARIANT)]
         else:
-            sub = [c for c in cands if c["p"]["w"]] if weighed_hint else cands
+            # by-weight items: compare the price per kg sold loose, not a 3 kg bag or a 500 g tray
+            sub = [c for c in cands if c["p"]["w"] and not PACK.search(norm(c["p"]["n"]))] if weighed_hint else cands
         cands = sub or cands
     plain = [c for c in cands if c["nt"] <= len(words)]
     if plain:  # the bare product name, e.g. "עגבניה" sold by weight
