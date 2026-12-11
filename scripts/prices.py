@@ -514,14 +514,17 @@ def verdict(h, eff, reg, today):
 
 
 # ---------- cheaper alternatives ----------
-ALT_BAD = ("סויה", "שקד", "שיבולת", "קוקוס", "צמחי", "טבעונ", "דיאט", "לייט", "ללא סוכר", "ללא לקטוז", "אורגנ", "תינוק", "פרווה")
+ALT_BAD = ("שוקול", "הפתעה", "ממתק", "סוכרי", "מסטיק", "סויה", "שקד", "שיבולת", "קוקוס", "צמחי", "טבעונ", "דיאט", "לייט", "ללא סוכר", "ללא לקטוז", "אורגנ", "תינוק", "פרווה")
 
 
 def alternatives(name, chosen, pool):
     """Up to 3 products of the same kind that cost clearly less per kg/litre this week.
     `chosen` = the matched products (one per store), `pool` = (product, store info, deal price) tuples."""
+    words = [stem(w) for w in norm(name).split() if w not in STOP]
+    same = lambda p: bool(words) and stem((norm(p["n"]).split() or [""])[0]) == words[0]  # "ביצי שוקולד" is not eggs
+    chosen = [p for p in chosen if same(p)]
     base = sorted(p["pu"] for p in chosen if p.get("pu"))
-    if not base or any(p["w"] for p in chosen):
+    if not base or len(base) < 0.6 * len(chosen) or any(p["w"] for p in chosen):
         return None, []
     mid = base[(len(base) - 1) // 2]
     b = next(p["b"] for p in chosen if p.get("pu"))
@@ -529,7 +532,7 @@ def alternatives(name, chosen, pool):
     nm = norm(name)
     best = {}
     for p, x, deal in pool:
-        if not p.get("pu") or p.get("b") != b:
+        if not p.get("pu") or p.get("b") != b or not same(p):
             continue
         a = p["p"] / p["pu"]
         if not (amt * 0.4 <= a <= amt * 2.5):
