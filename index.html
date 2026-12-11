@@ -490,6 +490,13 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .dcount{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#e2392c;color:#fff;font-size:12px;padding:0 5px;margin-inline-start:4px}
 .agent{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}.agent>b{display:block;font-size:16px}.agent>small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
 .xrow.newd{box-shadow:inset 4px 0 0 #e2392c}
+.lowp{background:#e2392c;color:#fff;border-radius:999px;padding:1px 8px;font-weight:700;white-space:nowrap}
+.fakep{background:light-dark(#eee,#333);color:var(--mut);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.outp{display:block;color:#8e4bd0;font-weight:700}
+.odl{font-style:normal;background:#e2392c;color:#fff;border-radius:999px;padding:0 6px;font-size:12px}
+.pt td.dl{color:#2f8f3a;font-weight:700}.pt td.dl s{color:var(--mut);font-weight:400;font-size:12px}
+.alts .altx{min-width:40px;padding:6px 10px}
+.hbest .go{background:#2f8f3a;color:#fff}
 .save{display:inline-block;background:#1f8a4c;color:#fff;border-radius:8px;padding:0 6px;font-weight:700;font-size:12px}
 .inote{display:block;color:var(--mut);font-size:13px;font-style:italic}
 .ntog{display:flex!important;justify-content:space-between;align-items:center;gap:10px}
@@ -1033,20 +1040,29 @@ $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
 $('cadd').addEventListener('click',addCustom);
 $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
 $('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
-let priceData=[],pricesLoading=true;
+let priceData=[],pricesLoading=true,pricesLoader=()=>{};
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function viewZ(z){
   const st=Array.isArray(z.stores)?z.stores:[],its=Array.isArray(z.items)?z.items:[];
   const mine={};Object.values(items).forEach(i=>{if(i&&i.n)mine[i.n]=i});
-  const it=its.filter(r=>mine[r.n]);const qOf=r=>{const q=+mine[r.n].q||1;return q>0?q:1};
+  const it=its.filter(r=>mine[r.n]).map(r=>dealRow(r,mine[r.n]));const qOf=r=>{const q=+mine[r.n].q||1;return q>0?q:1};
   const med=it.map(r=>{const ok=(r.prices||[]).filter(x=>typeof x==='number').sort((a,b)=>a-b);return ok.length?ok[(ok.length-1)>>1]:0});
   const idx=st.map((s,i)=>i).filter(i=>typeof st[i].km!=='number'||st[i].km<=myR);
   const rank=idx.map(i=>{let t=0,est=0,miss=0;it.forEach((r,j)=>{const p=(r.prices||[])[i];if(typeof p==='number'){t+=p*qOf(r);est+=p*qOf(r)}else{miss++;est+=med[j]*qOf(r)}});return{i,s:st[i],t:Math.round(t*100)/100,est:Math.round(est*100)/100,miss}})
     .filter(x=>x.miss<it.length).sort((a,b)=>(a.miss>it.length/3)-(b.miss>it.length/3)||a.est-b.est);
   const top=rank.slice(0,4).map(x=>x.i);
-  return {...z,stores:top.map(i=>({...st[i]})),items:its.map(r=>({...r,prices:top.map(i=>(r.prices||[])[i])})),rank,all:idx.length};
+  const its2=its.map(r=>mine[r.n]?dealRow(r,mine[r.n]):r);
+  return {...z,stores:top.map(i=>({...st[i]})),items:its2.map(r=>({...r,prices:top.map(i=>(r.prices||[])[i]),dl:top.map(i=>(r.dl||[])[i]),reg:top.map(i=>(r.reg||[])[i])})),rank,all:idx.length};
 }
 let priceView=[];
+/* a deal price counts when the list asks for enough (e.g. "3 for 20" needs 3) */
+function dealRow(r,item){
+  const dp=Array.isArray(r.dp)?r.dp:[];if(!dp.some(x=>typeof x==='number'))return r;
+  const dq=Array.isArray(r.dq)?r.dq:[];const q=+(item&&item.q)||1;
+  const reg=(r.prices||[]).slice(),pr=reg.slice(),dl=[];
+  pr.forEach((p,i)=>{const d=dp[i];if(typeof d==='number'&&(typeof p!=='number'||d<p)&&(!dq[i]||q>=dq[i])){pr[i]=d;dl[i]=1}});
+  return {...r,prices:pr,reg,dl};
+}
 function renderPrices(){
   const el=$('prices');
   if(!priceData.length&&pricesLoading){el.innerHTML='<p class="note">טוען את המחירים האחרונים…</p>';return}
@@ -1063,7 +1079,7 @@ function renderPrices(){
     const tots=st.map(s=>typeof s.total==='number'&&s.total>0?s.total:Infinity);const min=Math.min(...tots);const bi=tots.indexOf(min);
     const head=`<tr><th>מוצר</th>${st.map((s,i)=>`<th${i===bi?' class="best"':''}>${esc(s.name)}${s.branch?`<br><small>${esc(s.branch)}</small>`:''}</th>`).join('')}</tr>`;
     const rows=it.map(r=>{const pr=Array.isArray(r.prices)?r.prices:[];const ok=pr.filter(x=>typeof x==='number');const lo=ok.length?Math.min(...ok):null;
-      return `<tr><td>${esc(r.n)} <small>×${esc(fmtQ(mine[r.n]))}${r.unit?` · ${esc(r.unit)}`:''}</small></td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}">${fmt(pr[i])}</td>`).join('')}</tr>`}).join('');
+      return `<tr><td>${esc(r.n)} <small>×${esc(fmtQ(mine[r.n]))}${r.unit?` · ${esc(r.unit)}`:''}</small></td>${st.map((s,i)=>`<td class="n${pr[i]===lo&&ok.length>1?' best':''}${(r.dl||[])[i]?' dl':''}">${fmt(pr[i])}${(r.dl||[])[i]&&typeof (r.reg||[])[i]==='number'?`<br><s>${fmt(r.reg[i])}</s>`:''}</td>`).join('')}</tr>`}).join('');
     const tot=`<tr class="tot"><td>סה"כ סל</td>${st.map((s,i)=>`<td class="n${i===bi?' best':''}">${fmt(s.total)}${s.missing?`<br><small>חסרים ${esc(s.missing)}</small>`:''}</td>`).join('')}</tr>`;
     return `<div class="pz"><h3>📍 ${esc(z.area||'')}</h3><div class="meta">${z.who?esc(z.who)+' · ':''}עודכן ${esc(z.date||'')}</div>${z.rank&&z.rank.length?`<div class="win">הכי זול: ${esc(z.rank[0].s.name)} ${esc(z.rank[0].s.branch||'')} · ${z.rank[0].miss?'≈':''}${fmt(z.rank[0].est)}</div>`:bi>=0&&isFinite(min)?`<div class="win">הכי זול: ${esc(st[bi].name)} · ${fmt(min)}</div>`:''}${rankHtml(z,it.length)}<div class="ptw"><table class="pt">${head}${rows}${tot}</table></div>${z.note?`<p class="note">${esc(z.note)}</p>`:''}</div>`}).join('');
 }
@@ -1096,7 +1112,11 @@ const dealSeen=()=>+localStorage.getItem(DSEEN)||0;
 function dealLine(a){const q=+a.qty||0;let x=q>1&&a.price?'':esc(a.desc||'');
   if(q>1&&a.price)x+=`<b>${q} ב־${fmt(+a.price)}</b> (${fmt(+a.each||a.price/q)} ליח׳${a.reg?` במקום ${fmt(+a.reg)}`:''})`;else if(a.price)x+=' · '+fmt(+a.price)+(a.reg?` במקום ${fmt(+a.reg)}`:'');
   if(a.save>=5)x+=` <span class="save">חיסכון ${a.save}%</span>`;
+  if(a.low||a.v==='low')x+=` <span class="lowp">🔥 ${lowText(a.lowd)}</span>`;
+  if(a.v==='fake')x+=` <span class="fakep">לא באמת זול יותר</span>`;
+  if(typeof a.out==='number')x=`<span class="outp">🔮 ${a.out?`לפי הקצב שלכם ייגמר בעוד כ־${a.out} ימים`:'לפי הקצב שלכם כנראה כבר נגמר'}</span> `+x;
   return x+` · ${esc(a.store||'')}${a.branch?' '+esc(a.branch):''}${typeof a.km==='number'?` (${a.km} ק״מ)`:''}${a.until?' · עד '+esc(a.until):''}`}
+function lowText(d){d=+d||0;return d>=80?'המחיר הכי נמוך ב־3 החודשים האחרונים':d>=55?'המחיר הכי נמוך בחודשיים האחרונים':d>=28?'המחיר הכי נמוך בחודש האחרון':'המחיר הכי נמוך שראינו'}
 function dealBadge(){const n=Object.values(dealAlerts).filter(a=>(a.t||0)>dealSeen()).length;
   $('menuBtn').classList.toggle('dot',n>0);const b=document.querySelector('[data-sheet="deals"]');if(b)b.innerHTML='🏷️ מבצעים'+(n?` <span class="dcount">${n}</span>`:'')}
 function gotDeals(m){const before=dealAlerts;dealAlerts=m&&typeof m==='object'?m:{};
@@ -1164,12 +1184,13 @@ function renderSheet(){
   if(sheetKind==='deals'){
     const al=Object.values(dealAlerts).sort((a,b)=>(b.t||0)-(a.t||0));
     const seen=dealSeen();try{localStorage.setItem(DSEEN,String(Date.now()))}catch(e){}setTimeout(dealBadge,0);
-    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div><h3 class="xh">כל המבצעים באזור</h3>`;
+    if(!priceData.length)pricesLoader();
+    const agentBox=`<div class="agent"><b>🤖 סוכן המבצעים</b><small>בודק כל שעה מבצעים על מה שברשימה ועל מה שאתם קונים הרבה, ומדלג על "מבצעים" שלא באמת זולים</small>${al.length?al.slice(0,15).map(a=>`<div class="xrow hot${(a.t||0)>seen?' newd':''}"><div><b>${esc(a.n||'')}</b><small>${dealLine(a)}</small></div><span class="tag">בשביל: ${esc(a.for||'')}</span></div>`).join(''):'<p class="note">עוד לא נמצא מבצע על המוצרים שלכם. ברגע שיימצא, תקבלו התראה.</p>'}</div>${altBox()}<h3 class="xh">כל המבצעים באזור</h3>`;
     if(dealData===null){el.innerHTML=agentBox+'<p class="note">טוען…</p>';if(dealsLoad)dealsLoad();else{dealData=[];renderSheet()}return}
     const mine=new Set(Object.values(items).map(i=>i.n));
     const all=[];dealData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(d=>{if(typeof d.km!=='number'||d.km<=myR)all.push({...d,area:z.area})}));
     const hit=d=>[...mine].some(n=>String(d.n||'').includes(n)||String(d.match||'')===n);
-    all.sort((a,b)=>hit(b)-hit(a));
+    all.sort((a,b)=>hit(b)-hit(a)||(a.v==='fake')-(b.v==='fake')||(b.v==='low')-(a.v==='low'));
     const dq=(window._dq||'').trim();
     const shown=dq?all.filter(d=>(String(d.n||'')+' '+String(d.desc||'')+' '+String(d.store||'')).includes(dq)):all;
     const sbox=`<input id="dealQ" type="search" class="dq" placeholder="🔎 חיפוש מבצע, למשל מטרנה או אושר עד" value="${esc(dq)}" aria-label="חיפוש מבצע">`;
@@ -1418,7 +1439,7 @@ function runningOut(){
 }
 function outBox(){
   const o=runningOut();if(!o.length)return'';
-  return `<div class="outbox"><b>🔮 אולי נגמר?</b><small>לפי הקצב שבו אתם קונים</small><div class="outs">${o.map(v=>`<span class="outc" style="--cc:${(CAT[v.c]||CAT.pantry).c}"><button class="outadd" data-out="${esc(v.id)}" aria-label="הוספת ${esc(v.n)}">${miniPic(v)} ${esc(v.n)} <small>כל ${v.days} ימים</small> +</button><button class="outx" data-outx="${esc(v.id)}" aria-label="לא עכשיו: ${esc(v.n)}">✕</button></span>`).join('')}</div></div>`;
+  return `<div class="outbox"><b>🔮 אולי נגמר?</b><small>לפי הקצב שבו אתם קונים</small><div class="outs">${o.map(v=>`<span class="outc" style="--cc:${(CAT[v.c]||CAT.pantry).c}"><button class="outadd" data-out="${esc(v.id)}" aria-label="הוספת ${esc(v.n)}">${miniPic(v)} ${esc(v.n)} <small>כל ${v.days} ימים</small>${dealFor(v.n)?' <i class="odl">🏷️ במבצע</i>':''} +</button><button class="outx" data-outx="${esc(v.id)}" aria-label="לא עכשיו: ${esc(v.n)}">✕</button></span>`).join('')}</div></div>`;
 }
 $('list').addEventListener('click',e=>{
   const a=e.target.closest('[data-out]'),x=e.target.closest('[data-outx]');
@@ -1526,6 +1547,7 @@ function handleShare(){
 }
 
 /* ---- smart split between two supermarkets ---- */
+function qOfName(n){const i=Object.values(items).find(x=>x&&x.n===n);const q=i?+i.q||1:1;return q>0?q:1}
 function smartSplit(st,it){
   if(st.length<2||!it.length)return null;
   const tots=st.map(s=>typeof s.total==='number'?s.total:Infinity);
@@ -1537,7 +1559,7 @@ function smartSplit(st,it){
     let sum=0,ok=true;const A=[],Bn=[];
     it.forEach(r=>{const pa=(r.prices||[])[a],pb=(r.prices||[])[b];const ha=typeof pa==='number',hb=typeof pb==='number';
       if(!ha&&!hb){ok=false;return}
-      if(ha&&(!hb||pa<=pb)){sum+=pa;A.push(r.n)}else{sum+=pb;Bn.push(r.n)}});
+      const q=qOfName(r.n);if(ha&&(!hb||pa<=pb)){sum+=pa*q;A.push(r.n)}else{sum+=pb*q;Bn.push(r.n)}});
     if(ok&&A.length&&Bn.length&&(!best||sum<best.sum))best={a,b,sum,A,B:Bn};
   }
   if(!best)return null;
@@ -1555,6 +1577,37 @@ renderPrices=function(){
     el.querySelector('.ptw').insertAdjacentHTML('beforebegin',`<div class="split"><b>💡 פיצול חכם: חוסכים ${fmt(r.save)}</b><div>ב${esc(st[r.a].name)}: ${esc(r.A.join(', '))}</div><div>ב${esc(st[r.b].name)}: ${esc(r.B.join(', '))}</div><small>במקום הכול ב${esc(st[r.si].name)} (${fmt(r.single)}), הסל יעלה ${fmt(r.sum)}.</small></div>`);
   });
 };
+
+/* ---- smart agent: cheaper alternatives, best store this week, running-out deals ---- */
+const BU={kg:'לק״ג',l:'לליטר'};
+function listByName(){const m={};Object.values(items).forEach(i=>{if(i&&i.n)m[i.n]=i});return m}
+function altList(){
+  const mine=listByName(),no=extra.noAlt||{},out=[],seen=new Set();
+  priceData.forEach(z=>(Array.isArray(z.items)?z.items:[]).forEach(r=>{const i=mine[r.n];
+    if(!i||i.c==='baby'||no[r.n]||seen.has(r.n)||!Array.isArray(r.alt)||!r.per)return;
+    const a=r.alt.find(a=>typeof a.km!=='number'||a.km<=myR);if(!a)return;seen.add(r.n);out.push({n:r.n,a,per:r.per})}));
+  return out.sort((x,y)=>y.a.save-x.a.save);
+}
+function altBox(){const L=altList();if(!L.length)return'';
+  return `<div class="agent alts"><b>💡 חלופות זולות יותר</b><small>מוצר דומה, בערך באותו גודל, שעולה פחות לק״ג או לליטר. ✕ = לא להציע חלופה למוצר הזה</small>${L.slice(0,8).map(({n,a,per})=>`<div class="xrow"><div><b>${esc(n)}: ${esc(a.n)}</b><small>${fmt(a.pu)} ${BU[a.b]||''} במקום ${fmt(per.pu)} <span class="save">חיסכון ${a.save}%</span>${a.deal?' · במבצע':''} · ${esc(a.s)} ${esc(a.br||'')}${typeof a.km==='number'?` (${a.km} ק״מ)`:''}</small></div><button type="button" class="ghost altx" data-noalt="${esc(n)}" aria-label="לא להציע חלופה ל${esc(n)}">✕</button></div>`).join('')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-noalt]');if(!b)return;const n=b.dataset.noalt;
+  setExtra(['noAlt',n],1);lastUndo=null;toast(`לא נציע יותר חלופה ל${n}`);if(sheetKind)renderSheet();if(!$('pricePane').hidden)renderPrices()});
+function dealFor(n){const today=new Date().toISOString().slice(0,10);return Object.values(dealAlerts).find(a=>a.for===n&&(!a.until||a.until>=today))}
+let bestAsk=0;
+function bestStore(){
+  const mine=listByName();if(Object.keys(mine).length<2)return null;
+  if(!priceData.length){if(Date.now()-bestAsk>60e3){bestAsk=Date.now();setTimeout(()=>pricesLoader(),0)}return null}
+  let best=null;
+  priceData.forEach(z=>{const v=viewZ(z),r=v.rank||[];if(r.length<2)return;const top=r[0];
+    const rows=(Array.isArray(z.items)?z.items:[]).filter(x=>mine[x.n]).map(x=>dealRow(x,mine[x.n]));
+    if(rows.length<2||top.miss>rows.length/3)return;
+    const avg=r.reduce((s,x)=>s+x.est,0)/r.length;const deals=rows.filter(x=>(x.dl||[])[top.i]).length;
+    if(!best||avg-top.est>best.save)best={s:top.s,est:top.est,miss:top.miss,save:avg-top.est,deals,n:r.length}});
+  return best;
+}
+function bestHTML(){const b=bestStore();if(!b)return'';
+  return `<button type="button" class="hagent hbest" data-ht="prices"><span class="emo">🏆</span><div><b>השבוע הכי משתלם: ${esc(b.s.name)} ${esc(b.s.branch||'')}</b><small>${b.miss?'בערך ':''}${fmt(b.est)} לכל הרשימה${b.deals?` · כולל ${b.deals===1?'מבצע אחד':b.deals+' מבצעים'}`:''}${b.save>=3?` · ${fmt(b.save)} פחות מהממוצע של ${b.n} הסניפים באזור`:''}</small></div><span class="go">להשוואה</span></button>`}
+const _rp2=renderPrices;renderPrices=function(){_rp2();const el=$('prices');if(el&&priceData.length)el.insertAdjacentHTML('beforeend',altBox())};
 
 /* install button: Android/desktop use the browser prompt, iPhone gets the steps */
 let instEv=null;
@@ -1703,7 +1756,7 @@ function renderHome(){
   <div class="hcarts">${cs.map(c=>`<button type="button" data-hcart="${esc(c.id)}" class="${c.id===curCart?'on':''}"><span class="emo">${esc(c.e)}</span> ${esc(c.n)} ${countOf(c.id)}</button>`).join('')}<button type="button" class="add" data-h="newcart">+ עגלה חדשה</button></div>
   <div class="hsec">קיצורים</div>
   <div class="hgrid">${HTILES.map(([k,e,n,c])=>`<button type="button" class="htile" data-ht="${k}" style="--tc:${c}">${k==='deals'&&nd?`<span class="bd">${nd}</span>`:''}<span class="emo">${e}</span><b>${n}</b><small>${esc(tileSub(k))}</small></button>`).join('')}</div>
-  ${al?`<button type="button" class="hagent" data-ht="deals"><span class="emo">🤖</span><div><b>הסוכן מצא מבצע</b><small>${esc(al.n||'')}${al.store?' · '+esc(al.store):''}</small></div><span class="go">לכל המבצעים</span></button>`:''}`;
+  ${bestHTML()}${al?`<button type="button" class="hagent" data-ht="deals"><span class="emo">🤖</span><div><b>הסוכן מצא מבצע</b><small>${esc(al.n||'')}${al.store?' · '+esc(al.store):''}</small></div><span class="go">לכל המבצעים</span></button>`:''}`;
 }
 $('homePane').addEventListener('click',e=>{
   const c=e.target.closest('[data-hcart]');if(c){switchCart(c.dataset.hcart);return}
@@ -1930,7 +1983,8 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   });
   // Prices are shared by area across all families and read only when the panel opens.
   let pricesAt=0;
-  $('priceBtn').addEventListener('click',async()=>{
+  $('priceBtn').addEventListener('click',()=>pricesLoader());
+  pricesLoader=async()=>{
     if(!fdoc||Date.now()-pricesAt<5*60e3)return;
     pricesAt=Date.now();pricesLoading=true;
     const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];
@@ -1938,7 +1992,8 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     const fresh=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
     if(fresh.length||!priceData.length)priceData=fresh;else pricesAt=0;pricesLoading=false;
     if(!$('pricePane').hidden)renderPrices();
-  });
+    renderHome();if(sheetKind==='deals')renderSheet();
+  };
   Au.onAuthStateChanged(auth,async u=>{
     if(stop){stop();stop=null}
     col=null;fdoc=null;
@@ -1994,7 +2049,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
       items=next;persistLocal();
-      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},...(v.mine&&typeof v.mine==='object'?{mine:v.mine}:{}),diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0};
+      extra={title:typeof v.title==='string'?v.title:'',carts:v.carts||{},mainName:typeof v.mainName==='string'?v.mainName:'',lists:v.lists||{},order:Array.isArray(v.order)?v.order:[],hist:v.hist||{},codes:v.codes||{},buys:v.buys||{},...(v.mine&&typeof v.mine==='object'?{mine:v.mine}:{}),diet:Array.isArray(v.diet)?v.diet:[],budget:+v.budget||0,noAlt:v.noAlt&&typeof v.noAlt==='object'?v.noAlt:{}};
       try{localStorage.setItem(XKEY,JSON.stringify(extra))}catch(e){}
       showTitle();if(sheetKind&&sheetKind!=='scan')renderSheet();
       fdoc=ref;

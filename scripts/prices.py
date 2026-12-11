@@ -276,6 +276,40 @@ def num(x):
         return None
 
 
+UNITS = [  # (pattern, base unit, factor to the base unit)
+    (r"מ\s*ל|מיליליטר|מ\"ל|ml", "l", 0.001), (r"ליטר|^ל$|ל'|lit", "l", 1.0),
+    (r"ק\s*ג|קילו|kg", "kg", 1.0), (r"גר|גרם|^ג$|g\b|gr", "kg", 0.001)]
+
+
+def unit_of(txt):
+    t = norm(txt).lower()
+    for pat, base, f in UNITS:
+        if re.search(pat, t):
+            return base, f
+    return None, None
+
+
+def pack(k, weighed):
+    """Pack size in kg or litres, from the file's fields or else from the name ("1.5 ליטר")."""
+    if weighed:
+        return 1.0, "kg"
+    q = num(k.get("quantity"))
+    base, f = unit_of(k.get("unitqty", ""))
+    if q and q > 0 and base:
+        amt = q * f
+    else:
+        m = re.search(r"(\d+(?:[.,]\d+)?)\s*(מ\"?ל|מל|ליטר|ל|ק\"?ג|קג|קילו|גרם|גר|ג)(?![א-ת])", k.get("itemname", ""))
+        if not m:
+            return None, None
+        base, f = unit_of(m.group(2))
+        if not base:
+            return None, None
+        amt = num(m.group(1)) * f
+    if not amt or amt <= 0 or amt > 30:
+        return None, None
+    return amt, base
+
+
 async def products_of(chain, store):
     folder = await fetch(chain, ["PRICE_FULL_FILE"], store_id=int(store["id"]))
     prods = {}
@@ -289,8 +323,11 @@ async def products_of(chain, store):
                 continue
             uq = (k.get("unitqty", "") + " " + k.get("unitofmeasure", "")).lower()
             weighed = k.get("bisweighted") == "1" or bool(re.search(r"ק.?ג|קילו|kg", uq))
-            prods[k["itemcode"]] = {"n": k["itemname"], "p": p, "w": weighed,
+            amt, base = pack(k, weighed)
+            prods[k["itemcode"]] = {"n": k["itemname"], "p": p, "w": weighed, "c": k["itemcode"],
                                     "u": num(k.get("unitofmeasureprice"))}
+            if amt and not weighed:
+                prods[k["itemcode"]].update(b=base, pu=round(p / amt, 2))
         if prods:
             break
     log(f"  {chain} {store['id']}: {len(prods)} products")
@@ -337,7 +374,8 @@ async def promos_of(chain, store, products, wanted=()):
             desc = k["promotiondescription"]
             reg = next((products[c]["p"] for c in codes if c in products), None)
             qty, total = multi_buy(desc, k, reg)
-            d = {"n": names[0], "desc": desc[:80], "until": (k.get("promotionenddate") or "")[:10]}
+            d = {"n": names[0], "desc": desc[:80], "until": (k.get("promotionenddate") or "")[:10],
+                 "code": next(c for c in codes if c in products), "_codes": [c for c in codes if c in products][:200]}
             if total:
                 d["price"] = round(total, 2)
                 if qty > 1:
@@ -380,8 +418,9 @@ def stem(w):
 PROCESSED = ("בחומצ", "במלח", "במי מלח", "כבוש", "חמוצ", "קורניש", "ציפס", "מיובש", "קפוא", "משומר", "רסק", "מרוסק", "חתוכ", "מרוכז", "אבקת", "שרי", "אורגני", "מיצ", "ממרח", "רוטב")
 
 
-def match(name, prods, weighed_hint):
-    """Typical price of the product the list item most likely means."""
+def match(name, prods, weighed_hint, keep=None):
+    """Typical price of the product the list item most likely means.
+    `keep` (a list) receives every product that fits the name, for cheaper alternatives."""
     words = [stem(w) for w in norm(name).split() if w not in STOP]
     if not words:
         return None
@@ -396,6 +435,8 @@ def match(name, prods, weighed_hint):
         exact = stem(toks[0]) == words[0]
         processed = any(x in pn for x in PROCESSED) and not any(x in norm(name) for x in PROCESSED)
         cands.append({"p": p, "exact": exact, "proc": processed, "nt": len(toks)})
+    if keep is not None:
+        keep.extend(c["p"] for c in cands if not c["proc"])
     if not cands:
         return None
     if DRY:
@@ -419,6 +460,129 @@ def match(name, prods, weighed_hint):
     mn = min(c["nt"] for c in cands)
     short = sorted([c["p"] for c in cands if c["nt"] <= mn + 2], key=lambda p: p["p"])[:9]
     return short[(len(short) - 1) // 2]
+
+
+# ---------- price memory: is a deal really a deal? ----------
+HIST_DAYS = 120
+
+
+def day_num(t=None):
+    d = datetime.now(IL) if t is None else t
+    return int(d.strftime("%Y%m%d"))
+
+
+def days_between(a, b):
+    f = lambda x: datetime.strptime(str(x), "%Y%m%d")
+    return (f(b) - f(a)).days
+
+
+def remember(hist, key, name, price, today):
+    """Keep the lowest price of each day; store only days when the price changed.
+    hist[key] = {"n": name, "f": first day seen, "d": {"YYYYMMDD": price}}."""
+    if not price or price <= 0:
+        return
+    price = round(price, 2)
+    h = hist.setdefault(key, {"n": name[:40], "f": today, "d": {}})
+    h["s"] = today  # last day seen
+    pts = h["d"]
+    last = max(pts) if pts else None
+    if last == str(today):
+        pts[last] = min(pts[last], price)
+    elif last is None or abs(pts[last] - price) > 0.004:
+        pts[str(today)] = price
+
+
+def prune(hist, today):
+    for k in list(hist):
+        pts = hist[k]["d"]
+        old = sorted(d for d in pts if days_between(d, today) > HIST_DAYS)
+        for d in old[:-1]:  # keep the price that was in force when the window starts
+            del pts[d]
+        if not pts or days_between(hist[k].get("s") or max(pts), today) > 30:
+            del hist[k]  # not seen for a month
+
+
+def verdict(h, eff, reg, today):
+    """{"v": "low", "lowd": days} = cheapest in that many days; {"v": "fake"} = no real saving."""
+    if reg and eff >= reg * 0.98:
+        return {"v": "fake"}
+    if not h or not eff:
+        return {}
+    known = days_between(h["f"], today)
+    before = [p for d, p in h["d"].items() if int(d) < today]
+    if known < 14 or not before:
+        return {}
+    low = min(before)
+    if eff < low * 0.99:
+        return {"v": "low", "lowd": min(known, HIST_DAYS)}
+    if eff >= low * 1.01 and reg and reg > max(before) * 1.02:
+        return {"v": "fake"}  # the "regular" price was raised just before the deal
+    return {}
+
+
+# ---------- cheaper alternatives ----------
+ALT_BAD = ("שוקול", "הפתעה", "ממתק", "סוכרי", "מסטיק", "סויה", "שקד", "שיבולת", "קוקוס", "צמחי", "טבעונ", "דיאט", "לייט", "ללא סוכר", "ללא לקטוז", "אורגנ", "תינוק", "פרווה")
+
+
+def alternatives(name, chosen, pool):
+    """Up to 3 products of the same kind that cost clearly less per kg/litre this week.
+    `chosen` = the matched products (one per store), `pool` = (product, store info, deal price) tuples."""
+    words = [stem(w) for w in norm(name).split() if w not in STOP]
+    same = lambda p: bool(words) and stem((norm(p["n"]).split() or [""])[0]) == words[0]  # "ביצי שוקולד" is not eggs
+    chosen = [p for p in chosen if same(p)]
+    base = sorted(p["pu"] for p in chosen if p.get("pu"))
+    if not base or len(base) < 0.6 * len(chosen) or any(p["w"] for p in chosen):
+        return None, []
+    mid = base[(len(base) - 1) // 2]
+    b = next(p["b"] for p in chosen if p.get("pu"))
+    amt = sorted(p["p"] / p["pu"] for p in chosen if p.get("pu"))[(len(base) - 1) // 2]
+    nm = norm(name)
+    best = {}
+    for p, x, deal in pool:
+        if not p.get("pu") or p.get("b") != b or not same(p):
+            continue
+        a = p["p"] / p["pu"]
+        if not (amt * 0.4 <= a <= amt * 2.5):
+            continue
+        pn = norm(p["n"])
+        if any(w in pn and w not in nm for w in ALT_BAD):
+            continue
+        pay = min(p["p"], deal or p["p"])
+        pu = pay / a
+        if pu > mid * 0.85:
+            continue
+        key = pn
+        if key not in best or pu < best[key]["pu"]:
+            best[key] = {"n": p["n"][:50], "p": round(pay, 2), "pu": round(pu, 2), "b": b,
+                         "s": x["heb"], "br": x["st"]["name"], "km": x["km"],
+                         "save": round(100 * (1 - pu / mid)), **({"deal": 1} if deal and deal < p["p"] else {})}
+    alts = sorted(best.values(), key=lambda a: a["pu"])
+    out, seen = [], set()
+    for a in alts:  # keep a spread of distances so every search radius gets an answer
+        if a["km"] in seen and len(out) >= 1:
+            continue
+        seen.add(a["km"])
+        out.append(a)
+        if len(out) == 3:
+            break
+    return {"pu": round(mid, 2), "b": b}, out
+
+
+def running_out(buys, now_ms):
+    """{name: days left} for things the family buys regularly and that are about to run out."""
+    out = {}
+    for v in (buys or {}).values():
+        d = sorted(x for x in (v or {}).get("d") or [] if isinstance(x, (int, float)))
+        if not v or not v.get("n") or len(d) < 2:
+            continue
+        gaps = sorted(b - a for a, b in zip(d, d[1:]))
+        med = gaps[len(gaps) // 2]
+        if med < 864e5:
+            continue
+        left = (d[-1] + med - now_ms) / 864e5
+        if -7 <= left <= 10:
+            out[v["n"]] = max(0, round(left))
+    return out
 
 
 # ---------- main ----------
@@ -447,7 +611,8 @@ def load_families():
         keys = {area_key(c) for c in cities if area_key(c)}
         push = {u: p.get("tok") for u, p in (v.get("push") or {}).items()
                 if isinstance(p, dict) and p.get("tok") and p.get("deals", True) is not False}
-        fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often),
+        soon = running_out(v.get("buys"), time.time() * 1000)
+        fams.append({"id": d.id, "areas": keys, "wanted": set(names) | set(often) | set(soon), "soon": soon,
                      "alerts": v.get("dealAlerts") or {}, "push": push})
         for c in cities:
             if area_key(c):
@@ -480,6 +645,10 @@ def send_push(db, f, deals):
     else:
         what = d["desc"][:50]
     save = f" · חיסכון {d['save']}%" if (d.get("save") or 0) >= 5 else ""
+    if d.get("v") == "low":
+        save += " · הכי זול שראינו"
+    if d.get("out") is not None:
+        save += " · " + ("כנראה כבר נגמר" if d["out"] == 0 else f"ייגמר בעוד כ־{d['out']} ימים")
     more = f" ועוד {len(deals) - 1}" if len(deals) > 1 else ""
     title = f"🏷️ מבצע על {d['n'][:30]}"
     body = f"{what}{save} ב{d['store']}{more}"
@@ -513,19 +682,25 @@ def agent(db, fams, area_deals, today_iso):
         for d in pool:
             dn = norm(d["n"]); toks = dn.split()
             hit = next((n for n, ws in stems.items() if ws and toks and toks[0].startswith(ws[0]) and all(w in dn for w in ws)), None)
-            if not hit or (hit, d["store"]) in recent:
+            if not hit or (hit, d["store"]) in recent or d.get("v") == "fake":
                 continue
             key = hashlib.sha1(f"{d['store']}|{d.get('branch')}|{d['n']}|{d['desc']}".encode()).hexdigest()[:12]
             if key in alerts:
                 continue
             cur = best.get(hit)
-            score = (d.get("save") or 0, d.get("price") is not None, d.get("until") or "")
+            out = f.get("soon", {}).get(hit)
+            score = (out is not None, d.get("v") == "low", d.get("save") or 0, d.get("price") is not None, d.get("until") or "")
             if cur is None or score > cur[0]:
                 best[hit] = (score, key, d)
         added = []
-        for hit, (_, key, d) in list(best.items())[:5]:
-            added.append(d)
-            alerts[key] = {"v": 2, "for": hit, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
+        for hit, (_, key, d) in sorted(best.items(), key=lambda kv: kv[1][0], reverse=True)[:5]:
+            added.append({**d, "out": f.get("soon", {}).get(hit)})
+            extra = {k: d[k] for k in ("lowd", "km") if d.get(k) is not None}
+            if d.get("v") == "low":
+                extra["low"] = 1
+            if f.get("soon", {}).get(hit) is not None:
+                extra["out"] = f["soon"][hit]
+            alerts[key] = {"v": 2, "for": hit, **extra, "n": d["n"], "desc": d["desc"], "price": d.get("price"),
                            "qty": d.get("qty"), "each": d.get("each"), "reg": d.get("reg"), "save": d.get("save"),
                            "store": d["store"], "branch": d.get("branch", ""), "until": d.get("until", ""), "t": now}
         if len(alerts) > 20:
@@ -582,15 +757,17 @@ async def main():
         log("  stores cache saved")
     today = datetime.now(IL).strftime("%d/%m/%Y %H:%M")
     today_iso = datetime.now(IL).strftime("%Y-%m-%d")
+    today_n = day_num()
     area_deals = {}
     for key, a in by_area.items():
         log(f"== {a['area']} ({len(a['items'])} items)")
         cols, deals = [], []
-        prev, prevd = {}, {}
+        prev, prevd, hist = {}, {}, {}
         if db is not None:  # last good data, used when a chain has not published today's file yet
             try:
                 prev = (db.collection("prices").document(key).get().to_dict() or {})
                 prevd = (db.collection("deals").document(key).get().to_dict() or {})
+                hist = (db.collection("hist").document(key).get().to_dict() or {}).get("p") or {}
             except Exception as e:
                 log("  could not read previous data", e)
         near = near_stores(stores, a["area"])
@@ -612,14 +789,24 @@ async def main():
                 ps = prev.get("stores") or []
                 idx = next((i for i, y in enumerate(ps) if y.get("name") == heb and y.get("branch") == st["name"]), None)
                 if idx is not None:
-                    old_col = {r["n"]: r["prices"][idx] for r in prev.get("items") or [] if idx < len(r.get("prices") or [])}
+                    old_col = {r["n"]: (r["prices"][idx], (r.get("dp") or [None] * (idx + 1))[idx] if idx < len(r.get("dp") or []) else None,
+                                        (r.get("dq") or [None] * (idx + 1))[idx] if idx < len(r.get("dq") or []) else None)
+                               for r in prev.get("items") or [] if idx < len(r.get("prices") or [])}
                     cols.append((heb, st, None, old_col, x))
                     deals.extend([d for d in prevd.get("items") or [] if d.get("store") == heb and d.get("branch") == st["name"]])
                     log(f"  {heb} {st['name']}: no new file, keeping last prices")
                 continue
-            cols.append((heb, st, prods, None, x))
+            dmap = {}  # product code -> (price each, how many to buy) while the deal lasts
             for d in allp:
-                d.update(store=heb, branch=st["name"], km=x["km"])
+                d.update(store=heb, branch=st["name"], km=x["km"], ch=chain)
+                each = d.get("each") or (d.get("price") if not d.get("qty") else None)
+                for c in d.pop("_codes", []):
+                    if each and (c not in dmap or each < dmap[c][0]):
+                        dmap[c] = (each, d.get("qty") or 1)
+                    if c == d["code"] and each and d.get("m"):
+                        remember(hist, f"{chain}|{c}", d["n"], min(each, prods[c]["p"]), today_n)
+            x["dmap"] = dmap
+            cols.append((heb, st, prods, None, x))
             area_deals.setdefault(key, []).extend(allp)
             if DRY:
                 mb = [d for d in allp if d.get("qty")]
@@ -630,27 +817,67 @@ async def main():
             continue
         rows_out = []
         for n, u in sorted(a["items"].items()):
-            pr, unit = [], ""
-            for _, _, prods, old_col, _ in cols:
+            pr, unit, dp, dq, chosen, pool = [], "", [], [], [], []
+            for _, _, prods, old_col, x in cols:
                 if prods is None:
-                    pr.append(old_col.get(n))
+                    o = old_col.get(n) or (None, None, None)
+                    pr.append(o[0]); dp.append(o[1]); dq.append(o[2])
                     continue
-                m = match(n, prods, u == "kg")
+                keep = []
+                m = match(n, prods, u == "kg", keep)
                 pr.append(round(m["p"], 2) if m else None)
+                deal = x["dmap"].get(m["c"]) if m else None
+                if deal and deal[0] < m["p"] * 0.99:
+                    dp.append(round(deal[0], 2)); dq.append(deal[1] if deal[1] > 1 else None)
+                else:
+                    dp.append(None); dq.append(None)
+                if m:
+                    chosen.append(m)
+                    remember(hist, f"{x['chain']}|{m['c']}", m["n"], min(m["p"], dp[-1] or m["p"]), today_n)
+                    for p in keep:
+                        dd = x["dmap"].get(p["c"])
+                        pool.append((p, x, dd[0] if dd and dd[1] <= 1 else None))
                 if DRY:
                     log(f"    {n} -> {m['n'] if m else '-'} {m['p'] if m else ''}")
                 if m and m["w"]:
                     unit = "לק״ג"
             if any(p is not None for p in pr):
-                rows_out.append({"n": n, "unit": unit, "prices": pr})
+                row = {"n": n, "unit": unit, "prices": pr}
+                if any(v is not None for v in dp):
+                    row["dp"] = dp
+                    if any(v is not None for v in dq):
+                        row["dq"] = dq
+                per, alts = alternatives(n, chosen, pool) if chosen else (None, [])
+                if per:
+                    row["per"] = per
+                if alts:
+                    row["alt"] = alts
+                    if DRY:
+                        log(f"    alt {n} ({per['pu']}/{per['b']}): " + " | ".join(f"{z['n']} {z['pu']} {z['s']} -{z['save']}%" for z in alts))
+                rows_out.append(row)
         stores_out = []
         for i, (heb, st, _, _, x) in enumerate(cols):
             got = [r["prices"][i] for r in rows_out if r["prices"][i] is not None]
             stores_out.append({"name": heb, "branch": st["name"], "km": x["km"], "addr": f"{st.get('addr') or ''}, {x['city']}".strip(", "), "total": round(sum(got), 2),
                                "missing": len(rows_out) - len(got)})
         doc = {"area": a["area"], "date": today, "who": "מחירים רשמיים מהרשתות",
-               "note": "מחיר ליחידה או לק״ג. מבצעים לא כלולים בסכום.",
+               "note": "מחיר ליחידה או לק״ג. המחיר הירוק הוא מחיר מבצע השבוע.",
                "stores": stores_out, "items": rows_out, "t": int(time.time() * 1000)}
+        for d in {id(d): d for d in deals + area_deals.get(key, [])}.values():  # is it really cheaper than usual?
+            d.pop("_codes", None)
+            for k in ("v", "lowd"):
+                d.pop(k, None)
+            each = d.get("each") or d.get("price")
+            if each and d.get("ch") and d.get("code"):
+                d.update(verdict(hist.get(f"{d['ch']}|{d['code']}"), each, d.get("reg"), today_n))
+        prune(hist, today_n)
+        hdoc = {"area": a["area"], "p": hist}
+        if changed(db, "hist", key, hdoc):
+            if db is not None and not DRY:
+                db.collection("hist").document(key).set(hdoc)
+            log(f"  hist: saved ({len(hist)} products)")
+        if DRY:
+            log("  verdicts:", sum(d.get("v") == "low" for d in deals), "lowest,", sum(d.get("v") == "fake" for d in deals), "not real")
         deals.sort(key=lambda d: (not d.get("m"), d.get("km") or 0))
         ddoc = {"area": a["area"], "date": today, "items": deals[:450], "t": int(time.time() * 1000)}
         log(json.dumps({"stores": stores_out, "sample": rows_out[:8], "deals": len(deals)}, ensure_ascii=False))
