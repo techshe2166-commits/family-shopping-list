@@ -372,6 +372,8 @@ async def promos_of(chain, store, products, wanted=()):
             if not names:
                 continue
             desc = k["promotiondescription"]
+            if re.search(r"פיצוי|הנחת עובד|זיכוי אריזה|עובדים", desc):
+                continue  # not for ordinary shoppers (compensation / staff)
             # ClubId is "0" or text like "0 - כלל הלקוחות"; keep just the number
             if DRY:
                 CLUBV.update((c.text or "").strip()[:30] for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid")
