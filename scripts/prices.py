@@ -372,12 +372,12 @@ async def promos_of(chain, store, products, wanted=()):
             if not names:
                 continue
             desc = k["promotiondescription"]
+            clubs = {(c.text or "").strip() for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid"}
             reg = next((products[c]["p"] for c in codes if c in products), None)
             # coupons and members-only deals (the official files mark them; ClubId 0 = everyone)
             coupon = k.get("additionaliscoupon") == "1" or "קופון" in desc
             club = 2 if "2" in clubs and not clubs & {"0", "1"} else 1 if (clubs and "0" not in clubs) or "מועדון" in desc else 0
             qty, total = multi_buy(desc, k, reg)
-            clubs = {(c.text or "").strip() for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid"}
             d = {"n": names[0], "desc": desc[:80], "until": (k.get("promotionenddate") or "")[:10],
                  "code": next(c for c in codes if c in products), "_codes": [c for c in codes if c in products][:200]}
             if total:
@@ -797,6 +797,8 @@ async def main():
         got = await asyncio.gather(*(load(x) for x in near), return_exceptions=True)
         for x, g in zip(near, got):
             chain, heb, st = x["chain"], x["heb"], x["st"]
+            if isinstance(g, Exception):
+                log(f"  {heb} {st['name']}: FAILED {type(g).__name__}: {g}")
             prods, allp = g if not isinstance(g, Exception) else ({}, [])
             if not prods:
                 ps = prev.get("stores") or []
