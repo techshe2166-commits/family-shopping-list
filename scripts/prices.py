@@ -372,7 +372,11 @@ async def promos_of(chain, store, products, wanted=()):
             if not names:
                 continue
             desc = k["promotiondescription"]
-            clubs = {(c.text or "").strip() for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid"}
+            # ClubId is "0" or text like "0 - כלל הלקוחות"; keep just the number
+            if DRY:
+                CLUBV.update((c.text or "").strip()[:30] for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid")
+            clubs = {("0" if "כלל" in (c.text or "") else (re.match(r"\s*(\d+)", c.text or "") or [None, ""])[1])
+                     for c in el.iter() if c.tag.split("}")[-1].lower() == "clubid"} - {""}
             reg = next((products[c]["p"] for c in codes if c in products), None)
             # coupons and members-only deals (the official files mark them; ClubId 0 = everyone)
             coupon = k.get("additionaliscoupon") == "1" or "קופון" in desc
@@ -406,6 +410,7 @@ async def promos_of(chain, store, products, wanted=()):
     return out
 
 
+CLUBV = set()
 STOP = {"של", "עם", "ללא", "בטעם", "טרי", "טריים", "טריות"}
 VARIANT = ("ירוק", "סגול", "שאלוט", "בייבי", "מיני", "ננסי", "פרימיום", "מארז", "סלסל", "גבעול", "ארוז", "אשכול", "שלמות", "קצוצ", "קוקוס", "להקצפה", "שקדים", "סויה", "שיבולת")
 PACK = re.compile(r"\d\s*(ק ?ג|קילו|גר|גרם|יח)")
@@ -893,6 +898,7 @@ async def main():
                 db.collection("hist").document(key).set(hdoc)
             log(f"  hist: saved ({len(hist)} products)")
         if DRY:
+            log("  club values:", sorted(CLUBV)[:20])
             log("  verdicts:", sum(d.get("v") == "low" for d in deals), "lowest,", sum(d.get("v") == "fake" for d in deals), "not real")
         deals.sort(key=lambda d: (not d.get("m"), d.get("km") or 0))
         ddoc = {"area": a["area"], "date": today, "items": deals[:450], "t": int(time.time() * 1000)}
