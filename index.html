@@ -583,6 +583,10 @@ html[data-look=dark] .hero{background:#17191e;border:1px solid #262a31}
 .shead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.shead h2{margin:0;font:800 24px Rubik,sans-serif}
 .sback{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:20px;color:var(--ink)}
 .sgrp .v{margin-inline-start:auto;color:var(--mut);font-size:13px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.memL{display:flex;flex-direction:column;border-top:1px solid var(--line)}.memL .mrow{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:44px}.memL .mrow+.mrow{border-top:1px solid var(--line)}
+.memL .p{width:28px;height:28px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}.memL .mn{flex:1;min-width:0}.memL .mn small{display:block;color:var(--mut);font-size:12px}
+.memL .mx{border:1px solid var(--line);background:none;color:#c0392b;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.memL .mx.arm{background:#c0392b;color:#fff;border-color:#c0392b}
+#noAcc{position:fixed;inset-inline:12px;bottom:84px;max-width:560px;margin-inline:auto;z-index:90;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px;display:flex;flex-direction:column;gap:10px}#noAcc button{align-self:flex-start}
 .sgrp .nav .v{margin-inline-start:auto}.sgrp .nav:has(.v)::after{margin-inline-start:6px!important}
 .sgrp .areaf,.sgrp form{padding:4px 12px 12px;display:flex;gap:6px;flex-wrap:wrap}
 .sgrp .areaf input{flex:1 1 160px;height:44px;border:1px solid var(--line)!important;border-radius:12px;background:var(--bg);color:var(--ink)!important;width:auto}
@@ -1755,11 +1759,11 @@ function applySize(v){if(!SIZES.some(x=>x[0]===v))v='normal';document.body.datas
 $('sizeBtn').addEventListener('click',()=>{const i=SIZES.findIndex(x=>x[0]===document.body.dataset.size);applySize(SIZES[(i+1)%SIZES.length][0])});
 applySize(localStorage.getItem('shoplist.size')||'normal');
 /* ===== Home screen, grouped ☰ menu, settings screen ===== */
-let famN={};
+let famN={},famMem=null,famOwner='',memberAct=null;
 const AVC=['#5b8def','#e2617a','#4caf7a','#e8a33d','#8e6bd8','#2fa3a8'];
 const avColor=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
-function famList(){return Object.keys(famN).filter(k=>famN[k]).sort((a,b)=>(a!==me)-(b!==me)).map(k=>({id:k,n:String(famN[k])}))}
+function famList(){return Object.keys(famN).filter(k=>famN[k]&&(!famMem||famMem.includes(k))).sort((a,b)=>(a!==me)-(b!==me)).map(k=>({id:k,n:String(famN[k])}))}
 function avHTML(cls){const f=famList();return f.length?`<span class="${cls}" aria-hidden="true">${f.slice(0,4).map(x=>`<span style="background:${avColor(x.id)}">${esc(firstName(x.n).slice(0,1))}</span>`).join('')}</span>`:''}
 function greet(){const h=new Date().getHours();return h<5?'לילה טוב':h<12?'בוקר טוב':h<17?'צהריים טובים':h<22?'ערב טוב':'לילה טוב'}
 function newDeals(){return myAlerts().filter(a=>(a.t||0)>dealSeen()).length}
@@ -1845,7 +1849,22 @@ const _rd=renderDrawer;renderDrawer=function(){_rd();renderMe();dInv.hidden=$('i
 const sg=id=>$(id);
 const row=(html,cls,attrs)=>`<button type="button" class="${cls||''}" ${attrs||''}>${html}</button>`;
 sg('sgFam').innerHTML=row('<span class="ic">✏️</span>שם הרשימה<span class="v" id="sTitle"></span>','nav','id="sName"')+row('<span class="ic">👨‍👩‍👧</span>בני המשפחה<span class="fams" id="sFam"></span>','','id="sMembers" disabled');
+sg('sgFam').insertAdjacentHTML('beforeend','<div class="memL" id="sMemL" hidden></div>');
 sg('sgFam').appendChild($('nameF'));sg('sgFam').appendChild($('inviteBtn'));
+let memArm='';
+function renderMem(){const el=$('sMemL');if(!el)return;const m=famMem||[];el.hidden=!memberAct||m.length<2;if(el.hidden)return;
+  const own=me&&me===famOwner;
+  el.innerHTML=m.map(id=>{const n=String(famN[id]||'בן/בת משפחה');const mine=id===me;
+    const btn=mine?`<button type="button" class="mx${memArm===id?' arm':''}" data-mrm="${esc(id)}">${memArm===id?'בטוח? יציאה':'יציאה מהרשימה'}</button>`:own?`<button type="button" class="mx${memArm===id?' arm':''}" data-mrm="${esc(id)}">${memArm===id?'בטוח? הסרה':'הסרה'}</button>`:'';
+    return `<div class="mrow"><span class="p" style="background:${avColor(id)}">${esc(firstName(n).slice(0,1))}</span><div class="mn">${esc(n)}${mine?' (אני)':''}${id===famOwner?'<small>פתח/ה את הרשימה</small>':''}</div>${btn}</div>`}).join('')}
+$('sMemL').addEventListener('click',async e=>{const b=e.target.closest('[data-mrm]');if(!b||!memberAct)return;const id=b.dataset.mrm;
+  if(memArm!==id){memArm=id;renderMem();return}
+  memArm='';if(id===me)window.__leaving=1;
+  try{await memberAct(id);if(id!==me){lastUndo=null;toast('הוסר/ה מהרשימה. הקישור הישן כבר לא יעבוד בשבילו/ה')}}
+  catch(err){window.__leaving=0;lastUndo=null;toast('לא הצלחתי, נסו שוב')}renderMem()});
+function noAccess(fresh){if(window.__leaving||$('noAcc'))return;
+  document.body.insertAdjacentHTML('beforeend','<div id="noAcc" role="alert"><b>אין לך יותר גישה לרשימה המשפחתית</b><small>כנראה הוסרת ממנה. אפשר לבקש קישור הזמנה חדש, או להתחיל רשימה משלך.</small><button type="button" class="addbtn" id="noAccNew">התחלת רשימה חדשה</button></div>');
+  $('noAccNew').addEventListener('click',()=>fresh().catch(()=>location.reload()))}
 sg('sgArea').appendChild($('areaBtn'));sg('sgArea').appendChild($('areaF'));
 sg('sgNot').appendChild($('bellBtn'));sg('sgNot').appendChild($('notifL'));
 sg('sgView').insertAdjacentHTML('beforeend','<div class="slab">עיצוב</div>');sg('sgView').appendChild($('looks'));
@@ -1864,7 +1883,7 @@ const DIETN={kosher:'כשר',gluten:'בלי גלוטן',milk:'בלי חלב',nut
 function renderSet(){
   if($('setPane').hidden)return;
   $('sTitle').textContent=$('h1t').textContent;
-  const f=famList();$('sMembers').hidden=!f.length;$('sFam').innerHTML=f.slice(0,6).map(x=>`<span style="background:${avColor(x.id)}" title="${esc(x.n)}">${esc(firstName(x.n).slice(0,1))}</span>`).join('')+(f.length?` <small style="color:var(--mut);margin-inline-start:6px">${f.map(x=>esc(firstName(x.n))).join(', ')}</small>`:'');
+  renderMem();const f=famList();$('sMembers').hidden=!f.length;$('sFam').innerHTML=f.slice(0,6).map(x=>`<span style="background:${avColor(x.id)}" title="${esc(x.n)}">${esc(firstName(x.n).slice(0,1))}</span>`).join('')+(f.length?` <small style="color:var(--mut);margin-inline-start:6px">${f.map(x=>esc(firstName(x.n))).join(', ')}</small>`:'');
   $('sPhotos').setAttribute('aria-pressed',localStorage.getItem('shoplist.photos')!=='0');
   const sz=document.body.dataset.size;$('sSize').querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===sz));
   const st=localStorage.getItem('shoplist.start')||'home';$('sStart').querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===st));
@@ -1993,11 +2012,14 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   try{[A,Au,F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')])}
   catch(e){setSync('local');pricesLoading=false;return}
   const app=A.initializeApp(cfg);
+  // App Check: only the real app (this site) gets tokens, so scripts can't use the database directly.
+  if(window.FIREBASE_APPCHECK){try{const AC=await import(FB+'firebase-app-check.js');AC.initializeAppCheck(app,{provider:new AC.ReCaptchaEnterpriseProvider(window.FIREBASE_APPCHECK),isTokenAutoRefreshEnabled:true})}catch(e){console.warn('appcheck',e)}}
   const auth=Au.getAuth(app);
   let db;
   try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}
   catch(e){db=F.getFirestore(app)}
-  const joinId=new URLSearchParams(location.search).get('join');
+  const joinRaw=new URLSearchParams(location.search).get('join')||'';
+  const [joinId,joinCode]=joinRaw.split('.');
   if(joinId)$('lmsg').textContent='הוזמנת להצטרף לרשימת הקניות של המשפחה. מתחברים פעם אחת, ומיד רואים את הרשימה המשותפת.';
   $('loginBtn').addEventListener('click',async()=>{
     $('lerr').textContent='';
@@ -2012,11 +2034,21 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   $('outBtn').addEventListener('click',()=>Au.signOut(auth));
   const randId=()=>{const a=new Uint8Array(16);crypto.getRandomValues(a);return Array.from(a,x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('')};
   const areaKey=a=>String(a||'').trim().toLowerCase().replace(/[\/.#$\[\]]/g,' ').replace(/\s+/g,' ').slice(0,60);
-  let famId='',famNames={},famAreas={},stop=null,fdoc=null;
+  let famId='',famNames={},famAreas={},famInv=null,stop=null,fdoc=null,famUpd=null;
+  // Daily write counter (the rules allow a family 3000 writes a day, so nobody can burn the free quota).
+  const dayNo=()=>Math.floor(Date.now()/864e5);
+  let famWc={};
+  const wcArgs=()=>{const d=dayNo(),a=[new F.FieldPath('wc',String(d)),F.increment(1)];
+    Object.keys(famWc).forEach(k=>{if(+k<d-2){a.push(new F.FieldPath('wc',k),F.deleteField());delete famWc[k]}});return a};
   $('inviteBtn').addEventListener('click',async()=>{
-    const url=location.origin+location.pathname+'?join='+famId;
+    if(!famUpd)return;
+    // One live invite per family, valid 7 days; reuse it while it still has more than a day left.
+    let code=famInv&&famInv.c,ok=code&&+famInv.x-Date.now()>864e5;
+    if(!ok){code=randId();const x=Date.now()+7*864e5-36e5;
+      try{await famUpd({inv:{c:code,x}});famInv={c:code,x}}catch(e){lastUndo=null;toast('לא הצלחתי ליצור קישור, נסו שוב');return}}
+    const url=location.origin+location.pathname+'?join='+famId+'.'+code;
     const text='בואו להצטרף לרשימת הקניות של המשפחה 🛒';
-    try{if(navigator.share){await navigator.share({title:'רשימת קניות',text,url});return}}catch(e){if(e.name==='AbortError')return}
+    try{if(navigator.share){await navigator.share({title:'רשימת קניות',text:text+'\n(הקישור תקף לשבוע)',url});return}}catch(e){if(e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);lastUndo=null;toast('הקישור הועתק. שלחו אותו למשפחה בוואטסאפ')}
     catch(e){prompt('העתיקו ושלחו את הקישור:',url)}
   });
@@ -2036,7 +2068,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   Au.onAuthStateChanged(auth,async u=>{
     if(stop){stop();stop=null}
     col=null;fdoc=null;
-    extraSave=null;dealsLoad=null;dealData=null;
+    extraSave=null;dealsLoad=null;dealData=null;famUpd=null;memberAct=null;famMem=null;famWc={};famInv=null;
     if(!u){usr=null;me='';$('login').hidden=false;['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=true);setSync('out');return}
     $('login').hidden=true;setSync('wait');
     me=u.uid;
@@ -2046,8 +2078,13 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     let fam=localStorage.getItem(LF)||'';
     if(!fam){try{const us=await F.getDoc(uref);if(us.exists())fam=us.data().fam||''}catch(e){}}
     if(joinId&&/^[A-Za-z0-9]{10,40}$/.test(joinId)&&joinId!==fam){
-      try{await F.updateDoc(F.doc(db,'families',joinId),{members:F.arrayUnion(me),['names.'+me]:name});fam=joinId;await F.setDoc(uref,{fam});lastUndo=null;toast('הצטרפת לרשימה של המשפחה 🎉')}
-      catch(e){lastUndo=null;toast('קישור ההזמנה לא עבד. בקשו קישור חדש')}
+      try{
+        if(!/^[A-Za-z0-9]{16,40}$/.test(joinCode||''))throw 0;
+        const b=F.writeBatch(db);
+        b.set(uref,{fam:joinId,inv:joinCode},{merge:true});
+        b.update(F.doc(db,'families',joinId),'members',F.arrayUnion(me),new F.FieldPath('names',me),name,new F.FieldPath('wc',String(dayNo())),F.increment(1));
+        await b.commit();fam=joinId;lastUndo=null;toast('הצטרפת לרשימה של המשפחה 🎉')}
+      catch(e){lastUndo=null;toast('קישור ההזמנה פג או לא תקין. בקשו קישור חדש')}
       history.replaceState(null,'',location.pathname);
     }
     let fresh=false;
@@ -2055,30 +2092,42 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(!fam){
         fam=randId();fresh=true;
         const start={};Object.values(items).forEach(it=>{start[it.id]=clean({...it,by:it.by||me})});
-        await F.setDoc(F.doc(db,'families',fam),{members:[me],names:{[me]:name},items:start,areas:{},...(extra.title?{title:extra.title}:{}),lists:extra.lists||{},order:extra.order||[],hist:extra.hist||{},codes:extra.codes||{},buys:extra.buys||{},diet:extra.diet||[],budget:+extra.budget||0,t:Date.now()});
-        await F.setDoc(uref,{fam});
+        const b=F.writeBatch(db);
+        b.set(uref,{fam,mk:F.serverTimestamp()},{merge:true});
+        b.set(F.doc(db,'families',fam),{wc:{[dayNo()]:1},members:[me],names:{[me]:name},items:start,areas:{},...(extra.title?{title:extra.title}:{}),lists:extra.lists||{},order:extra.order||[],hist:extra.hist||{},codes:extra.codes||{},buys:extra.buys||{},diet:extra.diet||[],budget:+extra.budget||0,t:Date.now()});
+        await b.commit();
       }
     }catch(e){setSync('err');return}
     localStorage.setItem(LF,fam);
     famId=fam;
     const ref=F.doc(db,'families',fam);
+    famUpd=(a,b,...more)=>{
+      if(a instanceof F.FieldPath)return F.updateDoc(ref,a,b,...more,...wcArgs());
+      const args=[];Object.entries(a).forEach(([k,v])=>args.push(new F.FieldPath(...k.split('.')),v));
+      return F.updateDoc(ref,...args,...wcArgs())};
+    // remove someone from the family (the family's creator), or leave it yourself
+    memberAct=async uid=>{
+      const args=[new F.FieldPath('members'),F.arrayRemove(uid)];
+      ['push','shop','areas'].forEach(k=>args.push(new F.FieldPath(k,uid),F.deleteField()));
+      await famUpd(...args);
+      if(uid===me){localStorage.removeItem(LF);await F.setDoc(uref,{fam:''},{merge:true});location.replace(location.pathname)}};
     let namesChecked=fresh,seenFirst=false;
-    extraSave=(path,val)=>F.updateDoc(ref,new F.FieldPath(...path),val===undefined?F.deleteField():val);
+    extraSave=(path,val)=>famUpd(new F.FieldPath(...path),val===undefined?F.deleteField():val);
     // phone alerts when the app is closed: register this device with Firebase Cloud Messaging
     enablePush=async(force)=>{
       const vk=window.FIREBASE_VAPID;if(!vk||!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
       try{const M=await import(FB+'firebase-messaging.js');if(!(await M.isSupported()))return;
         const tok=await M.getToken(M.getMessaging(app),{vapidKey:vk,serviceWorkerRegistration:await navigator.serviceWorker.ready});
         const sig=tok+'|'+(npref.deals?1:0);
-        if(tok&&(force||localStorage.getItem('shoplist.push')!==sig)){await F.updateDoc(ref,new F.FieldPath('push',me),{tok,t:Date.now(),deals:!!npref.deals});localStorage.setItem('shoplist.push',sig)}
+        if(tok&&(force||localStorage.getItem('shoplist.push')!==sig)){await famUpd(new F.FieldPath('push',me),{tok,t:Date.now(),deals:!!npref.deals});localStorage.setItem('shoplist.push',sig)}
       }catch(e){console.warn('push',e)}};
     enablePush();
     dealsLoad=async()=>{const keys=[...new Set(Object.values(famAreas).map(a=>areaKey(a&&a.city)).filter(Boolean))];const got=await Promise.all(keys.map(k=>F.getDoc(F.doc(db,'deals',k)).then(d=>d.exists()?d.data():null).catch(()=>null)));dealData=got.filter(Boolean);if(sheetKind==='deals')renderSheet()};
     stop=F.onSnapshot(ref,{includeMetadataChanges:true},d=>{
       if(!d.exists()){if(!d.metadata.fromCache){localStorage.removeItem(LF);setSync('err')}return}
       const v=d.data()||{};
-      famNames=v.names||{};famAreas=v.areas||{};famN=famNames;gotDeals(v.dealAlerts);
-      if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)F.updateDoc(ref,{['names.'+me]:name}).catch(()=>{})}
+      famNames=v.names||{};famAreas=v.areas||{};famN=famNames;famWc=v.wc&&typeof v.wc==='object'?{...v.wc}:{};famInv=v.inv&&v.inv.c?v.inv:null;famMem=Array.isArray(v.members)?v.members:null;famOwner=famMem?famMem[0]:'';gotDeals(v.dealAlerts);
+      if(!namesChecked&&!d.metadata.fromCache){namesChecked=true;if(famNames[me]!==name)famUpd(new F.FieldPath('names',me),name).catch(()=>{})}
       docMain=v.items||{};
       if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}
       const src=curCart==='main'?docMain:(((v.carts||{})[curCart]||{}).items||{}),next={};
@@ -2094,14 +2143,14 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       fdoc=ref;
       extra.shop=v.shop&&typeof v.shop==='object'?v.shop:{};extra.trips=v.trips&&typeof v.trips==='object'?v.trips:{};
       col={doc:id=>({
-        set:val=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
-        delete:()=>F.updateDoc(ref,new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
+        set:val=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
+        delete:()=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
       const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';myR=a&&[3,5,10,15].includes(+a.r)?+a.r:10;showArea();
       setSync(!navigator.onLine?'off':d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
-    },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF)}setSync('err')});
+    },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF);noAccess(async()=>{await F.setDoc(uref,{fam:''},{merge:true});location.replace(location.pathname)})}setSync('err')});
     usr={profiles:async ids=>{const o={};ids.forEach(i=>o[i]={name:famNames[i]});return o}};
-    areaDoc={set:val=>F.updateDoc(ref,new F.FieldPath('areas',me),val)};
+    areaDoc={set:val=>famUpd(new F.FieldPath('areas',me),val)};
     ['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=false);
     render();maybeGuide();
   });
