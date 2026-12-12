@@ -1,5 +1,5 @@
 // Service worker: lets the app open without internet and install to the home screen.
-const V = 'shop-v32';
+const V = 'shop-v33';
 const SHELL = ['./', 'index.html', 'art.js', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
