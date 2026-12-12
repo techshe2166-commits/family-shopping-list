@@ -6,10 +6,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== PHOTOS).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-const PHOTOS = 'shop-photos'; // product photos survive app updates
 const STATIC_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 self.addEventListener('fetch', e => {
   const r = e.request;
@@ -21,13 +20,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
       const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)); return res;
     }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
-    return;
-  }
-  if (u.hostname === 'upload.wikimedia.org') {
-    // Product photos: cache first, so they show offline and load once.
-    e.respondWith(caches.open(PHOTOS).then(c => c.match(r).then(m => m || fetch(r).then(res => {
-      if (res.ok || res.type === 'opaque') c.put(r, res.clone()); return res;
-    }))));
     return;
   }
   if (same || (STATIC_HOSTS.includes(u.hostname) && (u.hostname !== 'www.gstatic.com' || u.pathname.startsWith('/firebasejs/')))) {
