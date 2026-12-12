@@ -1,6 +1,6 @@
 // Service worker: lets the app open without internet and install to the home screen.
-const V = 'shop-v33';
-const SHELL = ['./', 'index.html', 'art.js', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
+const V = 'shop-v34';
+const SHELL = ['./', 'index.html', 'art.js', 'photos.js', 'photos.html', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -20,6 +20,11 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r.url, {cache: 'no-cache', credentials: 'same-origin'}).then(res => {
       const copy = res.clone(); caches.open(V).then(c => c.put(r, copy)); return res;
     }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
+    return;
+  }
+  if (u.hostname === 'upload.wikimedia.org') {
+    // Product photos: never stored on the phone (no app cache, no browser disk cache).
+    e.respondWith(fetch(r.url, {mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}));
     return;
   }
   if (same || (STATIC_HOSTS.includes(u.hostname) && (u.hostname !== 'www.gstatic.com' || u.pathname.startsWith('/firebasejs/')))) {

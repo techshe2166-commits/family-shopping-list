@@ -69,6 +69,8 @@ h2{font-family:'Varela Round',Rubik,sans-serif;font-size:25px;font-weight:400;ma
 .row{display:grid;grid-template-columns:64px minmax(0,1fr) auto 44px;align-items:center;gap:12px;padding:8px;border:0;border-radius:20px;background:var(--card);margin-bottom:8px;box-shadow:0 2px 0 color-mix(in srgb,var(--cc) 25%,transparent);transition:opacity .2s}
 .pic{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:40px;border:0;padding:0;overflow:hidden;position:relative}
 .pic img,.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:relative}.pic .pho,.ph .pho{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.mpho{width:1.4em;height:1.4em;border-radius:6px;object-fit:cover;vertical-align:-.35em;display:inline-block}.peek .mpho{width:18px;height:18px}
 .pic::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
 .nm{font-weight:500;font-size:17px;overflow-wrap:anywhere}
 .nm small{display:block;color:var(--mut);font-size:13px;font-weight:400}
@@ -830,6 +832,7 @@ s.addEventListener('click',function(){s.remove()});setTimeout(function(){s.remov
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">ביטול</button></div>
 
 <script src="art.js"></script>
+<script src="photos.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module">
 {
@@ -902,8 +905,19 @@ function artKey(p){
   if(k.startsWith('c-')){const g=guessP(p.n);k=g&&g.id?g.id:''}
   k=k.replace(/^p-/,'');return A.has(k)?k:null;
 }
-function miniPic(p){const k=artKey(p);return k?`<svg class="mart" viewBox="0 0 64 64" aria-hidden="true"><use href="#a-${k}"/></svg>`:`<span class="emo">${esc(String(p.e).startsWith('svg:')?(CAT[p.c]||CAT.pantry).e:p.e)}</span>`}
-function picHTML(p){
+/* real photo (photos.js) for a product: its own, or for a typed item the one its name suggests; off in settings */
+function photoKey(p){
+  if(!window.PHOTOS||localStorage.getItem('shoplist.photos')==='0')return null;
+  let k=String(p.id||'');
+  if(k.startsWith('c-')){const g=guessP(p.n);k=g&&g.id?g.id:''}
+  k=k.replace(/^p-/,'');return window.PHOTOS[k]?k:null;
+}
+const phoImg=(k,cls)=>`<img class="${cls}" src="${esc(photoUrl(k))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
+function miniPic0(p){const k=artKey(p);return k?`<svg class="mart" viewBox="0 0 64 64" aria-hidden="true"><use href="#a-${k}"/></svg>`:`<span class="emo">${esc(String(p.e).startsWith('svg:')?(CAT[p.c]||CAT.pantry).e:p.e)}</span>`}
+function miniPic(p){const f=photoKey(p);if(!f)return miniPic0(p);
+  return `<img class="mpho" src="${esc(photoUrl(f))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="const t=document.createElement('template');t.innerHTML=this.dataset.fb;this.replaceWith(t.content)" data-fb="${esc(miniPic0(p))}">`}
+function picHTML(p){const f=photoKey(p);return f?picHTML0(p)+phoImg(f,'pho'):picHTML0(p)}
+function picHTML0(p){
   const ph=photos[p.id];
   if(ph&&ph.aid)return `<img src="/_blob/${encodeURIComponent(ph.aid)}" alt="" loading="lazy">`;
   const k=artKey(p);
@@ -1836,10 +1850,12 @@ sg('sgArea').appendChild($('areaBtn'));sg('sgArea').appendChild($('areaF'));
 sg('sgNot').appendChild($('bellBtn'));sg('sgNot').appendChild($('notifL'));
 sg('sgView').insertAdjacentHTML('beforeend','<div class="slab">עיצוב</div>');sg('sgView').appendChild($('looks'));
 sg('sgView').insertAdjacentHTML('beforeend',`<div class="slab">גודל הרשימה</div><div class="seg" id="sSize">${[['compact','קטן'],['normal','רגיל'],['big','גדול']].map(([k,n])=>`<button type="button" data-sz="${k}">${n}</button>`).join('')}</div>
+  <button type="button" class="ntog" id="sPhotos" aria-pressed="true"><span class="ic">📷</span>תמונות אמיתיות של המוצרים<span class="sw"><i></i></span></button>
   <div class="slab">מה נפתח בכניסה לאפליקציה</div><div class="seg" id="sStart"><button type="button" data-st="home"><span class="emo">🏠</span> מסך הבית</button><button type="button" data-st="list"><span class="emo">📝</span> ישר לרשימה</button></div>`);
 sg('sgShop').innerHTML=row('<span class="ic">💰</span>תקציב חודשי<span class="v" id="sBud"></span>','nav','data-sheet="hist"')+row('<span class="ic">🚫</span>כשרות ואלרגיות<span class="v" id="sDiet"></span>','nav','data-sheet="diet"');
 sg('sgGen').appendChild($('instBtn'));
-sg('sgGen').insertAdjacentHTML('beforeend','<a class="nav" href="privacy.html"><span class="ic">🔒</span>מדיניות פרטיות</a>');
+sg('sgGen').insertAdjacentHTML('beforeend','<a class="nav" href="privacy.html"><span class="ic">🔒</span>מדיניות פרטיות</a><a class="nav" href="photos.html"><span class="ic">📷</span>קרדיט לתמונות</a>');
+$('sPhotos').addEventListener('click',()=>{const on=localStorage.getItem('shoplist.photos')==='0';localStorage.setItem('shoplist.photos',on?'1':'0');renderSet();render()});
 sg('sgGen').appendChild($('outBtn'));
 [$('inviteBtn'),$('areaBtn'),$('bellBtn'),$('instBtn')].forEach(b=>{b.classList.add('nav');iconize(b)});
 $('outBtn').innerHTML='<span class="ic">🚪</span>יציאה מהחשבון';$('outBtn').classList.add('red');
@@ -1849,6 +1865,7 @@ function renderSet(){
   if($('setPane').hidden)return;
   $('sTitle').textContent=$('h1t').textContent;
   const f=famList();$('sMembers').hidden=!f.length;$('sFam').innerHTML=f.slice(0,6).map(x=>`<span style="background:${avColor(x.id)}" title="${esc(x.n)}">${esc(firstName(x.n).slice(0,1))}</span>`).join('')+(f.length?` <small style="color:var(--mut);margin-inline-start:6px">${f.map(x=>esc(firstName(x.n))).join(', ')}</small>`:'');
+  $('sPhotos').setAttribute('aria-pressed',localStorage.getItem('shoplist.photos')!=='0');
   const sz=document.body.dataset.size;$('sSize').querySelectorAll('[data-sz]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sz===sz));
   const st=localStorage.getItem('shoplist.start')||'home';$('sStart').querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===st));
   $('sBud').textContent=+extra.budget?fmt(+extra.budget):'לא הוגדר';
