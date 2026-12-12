@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>צור קשר · רשימת הקניות של המשפחה</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+body{margin:0;background:#fff9f2;color:#1d1f1b;font:17px/1.7 Rubik,"Segoe UI",Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+.d{color:#686d63;font-size:15px;margin:0 0 22px}
+.card{background:#fff;border:1px solid #eadfd3;border-radius:18px;padding:18px;margin:0 0 14px}
+.card h2{font-size:18px;margin:0 0 4px}.card p{margin:0 0 12px;color:#4a4e46}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:#2b2d2f;color:#fff;font-weight:700;text-decoration:none;font-size:17px}
+.btn.wa{background:#1f9d55}
+.addr{display:block;text-align:center;margin-top:8px;color:#686d63;font-size:15px;direction:ltr;user-select:all}
+ul{padding-inline-start:20px;margin:0}
+a{color:#c22d22}
+@media (prefers-color-scheme:dark){body{background:#16181b;color:#eceae6}.card{background:#202327;border-color:#30343a}.card p,.d,.addr{color:#a9a69f}.btn{background:#e8a33d;color:#16181b}a{color:#f0a35a}}
+</style>
+</head>
+<body><main>
+<h1>צור קשר</h1>
+<p class="d">יש שאלה, רעיון לשיפור או משהו שלא עובד? נשמח לשמוע.</p>
+
+<div class="card" id="mailCard">
+<h2>✉️ שליחת מייל</h2>
+<p>הכפתור פותח את אפליקציית המייל שלך עם הודעה מוכנה. אנחנו עונים בדרך כלל תוך כמה ימים.</p>
+<a class="btn" id="mailBtn" href="#">✉️ כתיבת מייל</a>
+<span class="addr" id="mailAddr"></span>
+</div>
+
+<div class="card">
+<h2>💡 כדאי לכתוב בהודעה</h2>
+<ul>
+<li>מה ניסית לעשות ומה קרה</li>
+<li>באיזה טלפון ודפדפן (למשל אנדרואיד, Chrome)</li>
+<li>צילום מסך, אם אפשר</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>🗑️ מחיקת החשבון</h2>
+<p>כדי למחוק את החשבון ואת כל המידע שלך, שלח לנו מייל מהכתובת שאיתה התחברת. נמחק הכול תוך 30 יום.</p>
+<a href="privacy.html">למדיניות הפרטיות</a>
+</div>
+
+<p><a href="./">חזרה לרשימה</a></p>
+</main>
+<script>
+// The only place the contact address is set. privacy.html reads it from here too.
+var CONTACT_EMAIL = '[כתובת מייל ליצירת קשר]';
+(function(){
+  var b = document.getElementById('mailBtn');
+  var subj = encodeURIComponent('רשימת הקניות של המשפחה');
+  var body = encodeURIComponent('\n\n---\n' + navigator.userAgent);
+  b.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + subj + '&body=' + body;
+  document.getElementById('mailAddr').textContent = CONTACT_EMAIL;
+})();
+</script>
+</body>
+</html>

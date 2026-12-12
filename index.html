@@ -1832,7 +1832,8 @@ dGroup('קניות',[sheetBtns.lists,sheetBtns.holiday,sheetBtns.recipe,sheetBtn
 $('clearAll').classList.remove('nav');
 dGroup('חיסכון',[sheetBtns.deals,$('priceBtn'),sheetBtns.hist]);
 const dInv=mkBtn('👨‍👩‍👧 הזמנת המשפחה','dInv');dInv.hidden=$('inviteBtn').hidden;
-dGroup('',[mkBtn('⚙️ הגדרות','setBtn'),dInv,$('helpBtn')]).style.marginTop='12px';
+dGroup('',[mkBtn('⚙️ הגדרות','setBtn'),dInv,$('helpBtn'),mkBtn('✉️ צור קשר','contactBtn')]).style.marginTop='12px';
+$('contactBtn').addEventListener('click',()=>{location.href='contact.html'});
 document.querySelectorAll('#drawer .dgrp').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('[data-sheet]');if(b){if(document.body.dataset.view==='home')view('list');openSheet(b.dataset.sheet)}}));
 $('priceBtn').addEventListener('click',()=>{if(document.body.dataset.view==='home')view('list')},true);
 dInv.addEventListener('click',()=>{closeDrawer();$('inviteBtn').click()});
@@ -1854,7 +1855,7 @@ sg('sgView').insertAdjacentHTML('beforeend',`<div class="slab">גודל הרשי
   <div class="slab">מה נפתח בכניסה לאפליקציה</div><div class="seg" id="sStart"><button type="button" data-st="home"><span class="emo">🏠</span> מסך הבית</button><button type="button" data-st="list"><span class="emo">📝</span> ישר לרשימה</button></div>`);
 sg('sgShop').innerHTML=row('<span class="ic">💰</span>תקציב חודשי<span class="v" id="sBud"></span>','nav','data-sheet="hist"')+row('<span class="ic">🚫</span>כשרות ואלרגיות<span class="v" id="sDiet"></span>','nav','data-sheet="diet"');
 sg('sgGen').appendChild($('instBtn'));
-sg('sgGen').insertAdjacentHTML('beforeend','<a class="nav" href="privacy.html"><span class="ic">🔒</span>מדיניות פרטיות</a><a class="nav" href="photos.html"><span class="ic">📷</span>קרדיט לתמונות</a>');
+sg('sgGen').insertAdjacentHTML('beforeend','<a class="nav" href="contact.html"><span class="ic">✉️</span>צור קשר</a><a class="nav" href="privacy.html"><span class="ic">🔒</span>מדיניות פרטיות</a><a class="nav" href="photos.html"><span class="ic">📷</span>קרדיט לתמונות</a>');
 $('sPhotos').addEventListener('click',()=>{const on=localStorage.getItem('shoplist.photos')==='0';localStorage.setItem('shoplist.photos',on?'1':'0');renderSet();render()});
 sg('sgGen').appendChild($('outBtn'));
 [$('inviteBtn'),$('areaBtn'),$('bellBtn'),$('instBtn')].forEach(b=>{b.classList.add('nav');iconize(b)});
