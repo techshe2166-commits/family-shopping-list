@@ -1,32 +1,146 @@
 rules_version = '2';
+// Security rules for the family shopping list (free Spark plan).
+// Goals: only family members see a family; joining needs a fresh invite code;
+// every write has a sane shape and size; one family can't burn the daily free quota.
+// The nightly price job uses the Admin SDK, which is not limited by these rules.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function day() { return int(request.time.toMillis() / 86400000); }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    // ---- daily write budget per family ----
+    // Every client write adds 1 to wc.<day number> (FieldValue.increment).
+    // A family may write at most 3000 times a day (the free plan allows 20000 for everyone).
+    function counted() {
+      let d = day();
+      let old = resource.data.get('wc', {});
+      let nw = request.resource.data.get('wc', {});
+      let ch = nw.diff(old);
+      let up = ch.addedKeys().union(ch.changedKeys());
+      // exactly one counter goes up by one: today's, or a neighbour day (clock skew, offline)
+      return nw.size() <= 8 && up.size() == 1
+        && up.hasAny([string(d - 2), string(d - 1), string(d), string(d + 1)])
+        // a counter inside that window can't be removed (that would reset it)
+        && !ch.removedKeys().hasAny([string(d - 2), string(d - 1), string(d), string(d + 1)])
+        && countUp(old, nw, up.difference(ch.addedKeys()).size() == 0);
+    }
+    function countUp(old, nw, added) {
+      let d = day();
+      let k = nw.get(string(d), null) != old.get(string(d), null) ? string(d)
+        : nw.get(string(d - 1), null) != old.get(string(d - 1), null) ? string(d - 1)
+        : nw.get(string(d + 1), null) != old.get(string(d + 1), null) ? string(d + 1) : string(d - 2);
+      return nw[k] is int && nw[k] == old.get(k, 0) + 1 && nw[k] <= 3000;
+    }
+
+    // ---- shape and size of the family document (only the fields this write touches) ----
+    function capMap(d, aff, f, n) { return !(f in aff) || !(f in d) || (d[f] is map && d[f].size() <= n); }
+    function capList(d, aff, f, n) { return !(f in aff) || !(f in d) || (d[f] is list && d[f].size() <= n); }
+    function capStr(d, aff, f, n) { return !(f in aff) || !(f in d) || str(d[f], n); }
+    function shapeOk(d, aff) {
+      return d.members is list && d.members.size() >= 1 && d.members.size() <= 20
+        && capMap(d, aff, 'items', 500) && capMap(d, aff, 'carts', 30)
+        && capMap(d, aff, 'names', 60) && capMap(d, aff, 'areas', 30)
+        && capMap(d, aff, 'lists', 100) && capMap(d, aff, 'hist', 60)
+        && capMap(d, aff, 'codes', 3000) && capMap(d, aff, 'buys', 3000)
+        && capMap(d, aff, 'mine', 600) && capMap(d, aff, 'noAlt', 600)
+        && capMap(d, aff, 'noDeal', 600) && capMap(d, aff, 'watch', 100)
+        && capMap(d, aff, 'shop', 30) && capMap(d, aff, 'trips', 40) && capMap(d, aff, 'push', 40)
+        && capList(d, aff, 'order', 40) && capList(d, aff, 'diet', 20)
+        && capStr(d, aff, 'title', 80) && capStr(d, aff, 'mainName', 80);
+    }
+    // Fields the app itself writes. dealAlerts and anything else stays server-only.
+    function appFields() {
+      return ['members', 'names', 'items', 'carts', 'areas', 'lists', 'hist', 'codes', 'buys',
+              'mine', 'noAlt', 'noDeal', 'watch', 'shop', 'trips', 'push', 'inv', 'order',
+              'diet', 'title', 'mainName', 'budget', 't', 'wc'];
+    }
+
+    // ---- members ----
+    // A member may keep the member list as it is, leave (remove only themselves),
+    // or, if they started the family (first in the list), remove someone else.
+    function membersOk() {
+      let o = resource.data.members;
+      let n = request.resource.data.members;
+      return n == o
+        || (o.hasAll(n) && n.size() == o.size() - 1 && n.size() >= 1
+            && (n == o.removeAll([request.auth.uid]) || request.auth.uid == o[0]));
+    }
+    // ---- invites ----
+    // inv = {c: secret code, x: expiry in ms, at most 7 days ahead}. One live invite per family.
+    // Joining: in one batch the newcomer writes users/<uid> {fam, inv: code}
+    // and adds only themselves to members.
+    function invOk() {
+      let n = request.resource.data.get('inv', null);
+      return n == resource.data.get('inv', null) || n == null
+        || (n is map && n.keys().hasOnly(['c', 'x'])
+            && n.c is string && n.c.matches('[A-Za-z0-9]{16,40}')
+            && n.x is int && n.x <= request.time.toMillis() + 7 * 86400000);
+    }
+    function validInvite() {
+      let u = getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let inv = resource.data.get('inv', null);
+      return u.fam == resource.id && inv != null && u.get('inv', '') == inv.c
+        && inv.x > request.time.toMillis();
+    }
+
+    function userShape() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['fam', 'inv', 'mk'])
+        && str(d.get('fam', ''), 40) && str(d.get('inv', ''), 40);
+    }
+
     // Each person remembers which family list they belong to.
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-    // One document per family holds its whole list, names and areas.
-    // Only members can read or change it; other families never see it.
-    match /families/{fid} {
-      allow create: if request.auth != null
-        && request.resource.data.members == [request.auth.uid];
-      allow read: if request.auth != null
-        && request.auth.uid in resource.data.members;
-      allow update: if request.auth != null && (
-        request.auth.uid in resource.data.members ||
-        // Someone with the invite link may add only themselves.
-        (request.resource.data.members == resource.data.members.concat([request.auth.uid])
-         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
-         && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([request.auth.uid])));
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && userShape()
+        && (!('mk' in request.resource.data) || request.resource.data.mk == request.time);
+      // mk = when this person last started a new family: at most once an hour
+      allow update: if signedIn() && request.auth.uid == uid && userShape()
+        && (request.resource.data.get('mk', null) == resource.data.get('mk', null)
+            || (request.resource.data.get('mk', null) == request.time
+                && (!('mk' in resource.data) || request.time > resource.data.mk + duration.value(1, 'h'))));
       allow delete: if false;
     }
-    // Supermarket prices per area, written only by the nightly price job.
-    match /prices/{area} {
-      allow read: if request.auth != null;
+
+    function isUpdateOk(aff) {
+      return aff.hasOnly(appFields()) && counted() && shapeOk(request.resource.data, aff)
+        && (request.auth.uid in resource.data.members
+            // a member changing the list
+            ? (!('members' in aff) || membersOk()) && (!('inv' in aff) || invOk())
+            // someone with a valid invite adds only themselves (and their name)
+            : aff.hasOnly(['members', 'names', 'wc'])
+              && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+              && request.resource.data.names.diff(resource.data.get('names', {})).affectedKeys().hasOnly([request.auth.uid])
+              && str(request.resource.data.names[request.auth.uid], 60)
+              && validInvite());
     }
-    // Supermarket deals per area, also written only by the nightly job.
+
+    // One document per family holds its whole list, names and areas.
+    match /families/{fid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // A new family: only yourself as member, written together with users/<uid>.mk.
+      allow create: if signedIn()
+        && fid.matches('[A-Za-z0-9]{10,40}')
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.keys().hasOnly(appFields())
+        && shapeOk(request.resource.data, request.resource.data)
+        && request.resource.data.get('wc', {}).size() <= 1
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('mk', null) == request.time
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.fam == fid;
+
+      allow update: if signedIn() && isUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
+      allow delete: if false;
+    }
+
+    // Supermarket prices and deals per area, written only by the price job.
+    match /prices/{area} {
+      allow get: if signedIn();
+    }
     match /deals/{area} {
-      allow read: if request.auth != null;
+      allow get: if signedIn();
     }
   }
 }

@@ -10,3 +10,6 @@ window.FIREBASE_CONFIG = {
 
 // מפתח ציבורי להתראות לטלפון (Cloud Messaging > Web Push certificates). ריק = כבוי.
 window.FIREBASE_VAPID = "BGh9jinRY8uvJrhUc-gT0VqqFnZX9ZHChMwQADvqSIc7s9ODi1Ye5i0BWBlEyicrISByKVyoh_O6st-uPkpnPbQ";
+
+// App Check: reCAPTCHA Enterprise site key (Firebase console > App Check). Empty = off.
+window.FIREBASE_APPCHECK = "";
