@@ -22,6 +22,11 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
     return;
   }
+  if (u.hostname === 'upload.wikimedia.org') {
+    // Product photos: never stored on the phone (no app cache, no browser disk cache).
+    e.respondWith(fetch(r.url, {mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}));
+    return;
+  }
   if (same || (STATIC_HOSTS.includes(u.hostname) && (u.hostname !== 'www.gstatic.com' || u.pathname.startsWith('/firebasejs/')))) {
     // Icons, fonts, Firebase library: cache first, refresh in background.
     e.respondWith(caches.open(V).then(c => c.match(r).then(m => {
