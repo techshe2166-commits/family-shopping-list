@@ -1,5 +1,5 @@
 // Service worker: lets the app open without internet and install to the home screen.
-const V = 'shop-v34';
+const V = 'shop-v35';
 const SHELL = ['./', 'index.html', 'art.js', 'photos.js', 'photos.html', 'manifest.webmanifest', 'firebase-config.js', 'privacy.html',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(r).then(m => m || caches.match('index.html'))));
     return;
   }
-  if (u.hostname === 'upload.wikimedia.org') {
+  if (u.hostname === 'upload.wikimedia.org' || u.hostname.endsWith('.openfoodfacts.org')) {
     // Product photos: never stored on the phone (no app cache, no browser disk cache).
     e.respondWith(fetch(r.url, {mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}));
     return;

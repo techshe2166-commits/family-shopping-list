@@ -914,9 +914,37 @@ function photoKey(p){
 }
 const phoImg=(k,cls)=>`<img class="${cls}" src="${esc(photoUrl(k))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`;
 function miniPic0(p){const k=artKey(p);return k?`<svg class="mart" viewBox="0 0 64 64" aria-hidden="true"><use href="#a-${k}"/></svg>`:`<span class="emo">${esc(String(p.e).startsWith('svg:')?(CAT[p.c]||CAT.pantry).e:p.e)}</span>`}
-function miniPic(p){const f=photoKey(p);if(!f)return miniPic0(p);
-  return `<img class="mpho" src="${esc(photoUrl(f))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="const t=document.createElement('template');t.innerHTML=this.dataset.fb;this.replaceWith(t.content)" data-fb="${esc(miniPic0(p))}">`}
-function picHTML(p){const f=photoKey(p);return f?picHTML0(p)+phoImg(f,'pho'):picHTML0(p)}
+function miniPic(p){const f=photoKey(p),u=f?photoUrl(f):dynPhoto(p);if(!u)return miniPic0(p);
+  return `<img class="mpho" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="const t=document.createElement('template');t.innerHTML=this.dataset.fb;this.replaceWith(t.content)" data-fb="${esc(miniPic0(p))}">`}
+function picHTML(p){const f=photoKey(p);if(f)return picHTML0(p)+phoImg(f,'pho');const u=dynPhoto(p);return u?picHTML0(p)+`<img class="pho" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`:picHTML0(p)}
+/* Photo for a product the family typed or scanned, found by name: a scanned barcode -> Open Food Facts,
+   otherwise the Hebrew Wikipedia article with that name. Kept in memory only (nothing saved on the phone). */
+const DYN=new Map();let dynQ=[],dynBusy=false,dynT=0;
+function dynPhoto(p){
+  if(PROD[p.id]||localStorage.getItem('shoplist.photos')==='0')return null;
+  const n=String(p.n||'').trim();if(n.length<2)return null;
+  if(DYN.has(n))return DYN.get(n);
+  DYN.set(n,null);dynQ.push(n);dynRun();return null;
+}
+const NOST={cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'};
+function codeFor(n){try{const c=Object.entries(extra.codes||{}).find(([k,v])=>v&&v.n===n);return c&&c[0]}catch(e){return null}}
+async function findPhoto(n){
+  const code=codeFor(n);
+  if(code){try{const j=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=image_front_small_url,image_front_url,image_small_url`,NOST).then(r=>r.json());
+    const q=j&&j.product;const u=q&&(q.image_front_small_url||q.image_small_url||q.image_front_url);if(u&&/^https:\/\/[a-z.]*openfoodfacts\.org\//.test(u))return u}catch(e){}}
+  try{const j=await fetch(`https://he.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&generator=search&gsrnamespace=0&gsrlimit=5&gsrsearch=${encodeURIComponent(n)}&prop=pageimages&piprop=thumbnail&pithumbsize=250`,NOST).then(r=>r.json());
+    const norm=s=>String(s).replace(/\s*\([^)]*\)/g,'').replace(/[\s"'׳״-]/g,'');
+    const N=norm(n),sing=N.replace(/(ים|ות)$/,'');
+    const ps=Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(x=>x.thumbnail&&/^https:\/\/upload\.wikimedia\.org\//.test(x.thumbnail.source));
+    const ok=t=>{t=norm(t);return t.length>1&&(t===N||t===sing||(t.length>2&&N.startsWith(t))||(sing.length>2&&t.startsWith(sing)&&t.length-sing.length<=3))};
+    const hit=ps.find(x=>ok(x.title));if(hit)return hit.thumbnail.source}catch(e){}
+  return null;
+}
+async function dynRun(){
+  if(dynBusy)return;dynBusy=true;
+  while(dynQ.length){const n=dynQ.shift();const u=await findPhoto(n);if(u){DYN.set(n,u);clearTimeout(dynT);dynT=setTimeout(()=>{try{render()}catch(e){}},300)}}
+  dynBusy=false;
+}
 function picHTML0(p){
   const ph=photos[p.id];
   if(ph&&ph.aid)return `<img src="/_blob/${encodeURIComponent(ph.aid)}" alt="" loading="lazy">`;
