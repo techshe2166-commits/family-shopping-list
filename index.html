@@ -1287,22 +1287,76 @@ function recordTrip(gone){
 }
 
 /* voice */
+/* VOICE-PARSE-START */
+/* splits what was said into separate products: commas, "ו/וגם/עוד", numbers and known product names (speech often has no commas) */
+const VNUM={'אחד':1,'אחת':1,'שניים':2,'שתיים':2,'שני':2,'שתי':2,'זוג':2,'שלוש':3,'שלושה':3,'ארבע':4,'ארבעה':4,'חמש':5,'חמישה':5,'שש':6,'שישה':6,'שבע':7,'שבעה':7,'שמונה':8,'תשע':9,'תשעה':9,'עשר':10,'עשרה':10,'חצי':.5};
+const VSEP=new Set(['ו','וגם','גם','עוד','ועוד','אחר','כך','ואז','אז','תוסיף','תוסיפי','להוסיף','הוסף','צריך','צריכים','צריכה','לקנות','תקנה','תקני','בבקשה','קצת','אה','אמ','אממ','יש','לנו','לי','את','של']);
+const VKG=new Set(['קילו','קילוגרם','ק"ג','קג']);
+function vNorm(s){return String(s||'').replace(/[׳'`’]/g,'').replace(/[״"”“]/g,'').replace(/\s+/g,' ').trim()}
+const VEND=new Set(['','ה','ימ','ות','יה','ייה']);
+const vFin=s=>s.replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]);
+function vNear(a,b){if(a===b)return true;a=vFin(a);b=vFin(b);const m=Math.min(a.length,b.length);let i=0;while(i<m&&a[i]===b[i])i++;return i>=3&&VEND.has(a.slice(i))&&VEND.has(b.slice(i))}
+function parseSpeech(text,names){
+  const known=new Map();names.forEach(n=>{const k=vNorm(n);if(k&&!known.has(k))known.set(k,n)});
+  const words1=new Set();known.forEach((v,k)=>{if(!k.includes(' '))words1.add(k)});
+  const isName=ph=>known.has(ph)||[...known.keys()].some(k=>k.startsWith(ph+' '));
+  const isWord=w=>w.length>1&&(isName(w)||[...words1].some(k=>vNear(w,k)));
+  /* the catalogue name a phrase stands for: exact, the start of one name (יין אדום), or a singular/plural form (עגבנייה) */
+  const nameOf=ph=>{const k=vNorm(ph);if(known.has(k))return known.get(k);const pre=[...known.keys()].filter(x=>x.startsWith(k+' '));if(pre.length===1)return known.get(pre[0]);if(!k.includes(' ')){const nr=[...words1].find(x=>vNear(k,x));if(nr)return known.get(nr)}return null};
+  const out=[];let cur=null,curKnown=false,q=0,kg=false;
+  const flush=()=>{if(cur&&cur.length)out.push({n:cur.join(' '),...(q?{q}:{}),...(kg?{kg:true}:{})});if(cur&&cur.length){q=0;kg=false}cur=null;curKnown=false};
+  const start=(ws,k)=>{flush();cur=ws;curKnown=k};
+  String(text||'').split(/\s*[,،.;!?\n]+\s*/).forEach(chunk=>{
+    const w=vNorm(chunk).split(' ').filter(Boolean);
+    let i=0;
+    while(i<w.length){
+      const x=w[i];
+      if(/^\d+([.,]\d+)?$/.test(x)||VNUM[x]!=null){flush();q=parseFloat(x.replace(',','.'))||VNUM[x];if(VKG.has(w[i+1])){kg=true;i++}i++;continue}
+      if(VKG.has(x)){flush();kg=true;q=q||1;i++;continue}
+      if(VSEP.has(x)){flush();i++;continue}
+      let hit=0,strip=false;
+      for(let L=Math.min(4,w.length-i);L>=1&&!hit;L--){
+        const ph=w.slice(i,i+L).join(' ');
+        if(L>1?isName(ph):isWord(ph))hit=L;
+        else if(x.length>2&&x[0]==='ו'){const ph2=[x.slice(1),...w.slice(i+1,i+L)].join(' ');if(L>1?isName(ph2):isWord(ph2)){hit=L;strip=true}}
+      }
+      if(hit){const ws=w.slice(i,i+hit);if(strip)ws[0]=ws[0].slice(1);start(ws,true);i+=hit;continue}
+      /* unknown word: "ו" + word starts a new product; otherwise it describes the one before (לחם מלא, חלב סויה) */
+      if(x.length>2&&x[0]==='ו'&&cur){start([x.slice(1)],false);i++;continue}
+      if(cur)cur.push(x);else start([x],false);
+      i++;
+    }
+    flush();
+  });
+  return out.filter(o=>o.n.length>0).map(o=>{const nm=nameOf(o.n);return{...o,n:o.n.slice(0,60),...(nm?{name:nm}:{})}});
+}
+/* VOICE-PARSE-END */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR)$('micBtn').hidden=true;
 let rec=null;
 $('micBtn').addEventListener('click',()=>{
   if(rec){rec.stop();return}
-  rec=new SR();rec.lang='he-IL';rec.interimResults=false;rec.maxAlternatives=1;
+  rec=new SR();rec.lang='he-IL';rec.interimResults=false;rec.maxAlternatives=3;
   $('micBtn').classList.add('on');$('q').placeholder='מקשיבים… אמרו למשל: חלב, ביצים ועגבניות';
   rec.onresult=e=>{
-    const t=e.results[0][0].transcript||'';
-    const parts=t.split(/\s*[,،.]\s*|\s+ו(?=[א-ת]{2})/).map(s=>s.trim()).filter(Boolean);
+    const mine=mineList();
+    const names=[...Object.values(PROD).map(x=>x.n),...Object.values(items).map(x=>x&&x.n).filter(Boolean),...mine.map(x=>x.n)];
+    /* every final piece of speech (a pause can end one); per piece take the alternative that recognises the most products */
+    const parts=[];
+    for(let r=0;r<e.results.length;r++){
+      let best=null,score=-1;
+      for(let a=0;a<e.results[r].length;a++){const ps=parseSpeech(e.results[r][a].transcript||'',names);const sc=ps.filter(o=>o.name).length*2-ps.length;if(sc>score){score=sc;best=ps}}
+      if(best)parts.push(...best);
+    }
     const added=[];
-    parts.forEach(n=>{
-      n=n.replace(/^(גם|עוד|תוסיף|תוסיפי|להוסיף)\s+/,'').slice(0,60);if(!n)return;
-      const p=Object.values(PROD).find(x=>x.n===n)||Object.values(items).find(x=>x.n===n)||Object.values(PROD).find(x=>x.n.startsWith(n)||n.startsWith(x.n));
-      if(p)add(p);else{const g=guessP(n);const c=g&&CAT[g.c]?g.c:'pantry';add({id:'c-'+Date.now().toString(36)+added.length,n,e:g?g.e:CAT[c].e,c})}
-      added.push(p?p.n:n);
+    parts.forEach(o=>{
+      const nm=o.name||o.n;
+      let p=Object.values(PROD).find(x=>x.n===nm)||Object.values(items).find(x=>x&&x.n===nm)||mine.find(x=>x.n===nm);
+      if(!p){const g=guessP(o.n);const c=g&&CAT[g.c]?g.c:'pantry';p={id:'c-'+Date.now().toString(36)+added.length,n:o.n,e:g?g.e:CAT[c].e,c}}
+      if(o.kg&&!items[p.id])p={...p,u:'kg'};
+      const u=items[p.id]?uOf(items[p.id]):(UNAME[p.u]?p.u:defUnit(p.id,p.n));
+      add(p,o.q&&(o.kg?u==='kg':u!=='kg')?o.q:undefined);
+      added.push(p.n);
     });
     lastUndo=null;toast(added.length?'נוסף: '+added.join(', '):'לא הבנתי, נסו שוב');
   };
