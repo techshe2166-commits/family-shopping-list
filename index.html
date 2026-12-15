@@ -167,6 +167,11 @@ body[data-size=compact] .tile b{font-size:12px}
 .xform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .xform label{width:100%;font-size:14px;color:var(--mut)}
 .xform input,.xform select{flex:1;min-width:160px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.payask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.payask[hidden]{display:none}
+.payask>form{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+.payask h3{margin:0 0 4px;font-size:19px}.payask p{margin:0;color:var(--mut);font-size:14px}
+.payask .xform{margin-top:12px}.payask .skip{width:100%;margin-top:8px}
 .xform .addbtn{height:46px}.addbtn:disabled{opacity:.5}
 .aisle{list-style:none;padding:0;margin:8px 0}
 .aisle li{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--cc) 13%,var(--bg));border-radius:16px;padding:6px 10px;margin-bottom:6px}
@@ -1959,6 +1964,19 @@ function paintShop(){
   el.innerHTML=h;el.hidden=!h;
 }
 $('shopBar').addEventListener('click',e=>{if(e.target.closest('[data-shopend]'))$('clearDone').click()});
+/* end of a shop: ask right away how much it cost (adds to this month's spending, same as in the history screen) */
+document.body.insertAdjacentHTML('beforeend',`<div class="payask" id="payAsk" hidden><form class="xform" id="payF" style="display:block"><h3>🧾 כמה עלתה הקנייה?</h3><p>הסכום נכנס להוצאות החודש ולתקציב.</p><div class="xform"><input id="payN" type="number" inputmode="decimal" min="0" max="99999" step="0.01" placeholder="₪" aria-label="סכום הקנייה בשקלים"><button class="addbtn" type="submit">שמירה</button></div><button class="ghost skip" type="button" id="paySkip">לא עכשיו</button></form></div>`);
+function closePay(){$('payAsk').hidden=true}
+$('clearDone').addEventListener('click',()=>{if(!lastTripT)return;$('payN').value='';$('payAsk').dataset.t=lastTripT;lastTripT='';$('payAsk').hidden=false;setTimeout(()=>$('payN').focus(),80)});
+$('paySkip').addEventListener('click',closePay);
+$('payAsk').addEventListener('click',e=>{if(e.target.id==='payAsk')closePay()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('payAsk').hidden)closePay()});
+$('payF').addEventListener('submit',e=>{
+  e.preventDefault();const v=Math.round((+$('payN').value||0)*100)/100;if(!(v>0&&v<1e5))return;
+  const k=monthKey();const m={...(extra.hist||{})[k]||{}};const before=+m.spend||0;m.spend=Math.round((before+v)*100)/100;
+  setExtra(['hist',k],m);const t=$('payAsk').dataset.t;if(t&&(extra.trips||{})[t])setExtra(['trips',t,'sum'],v);
+  closePay();lastUndo=null;toast('נוסף להוצאות החודש: '+fmt(v));budgetCheck(before);render();
+});
 const _toggle2=toggle;toggle=function(id){_toggle2(id);sharePresence(shopStat())};
 $('clearDone').addEventListener('click',()=>setTimeout(()=>sharePresence(shopStat()),0));
 const _render2=render;render=function(){_render2();paintShop()};
@@ -1968,9 +1986,10 @@ const _home2=renderHome;renderHome=function(){_home2();const el=$('homePane');if
   if(oth.length&&el.querySelector('.hero'))el.querySelector('.hero').insertAdjacentHTML('afterend',`<div class="shopo">🛒 ${oth.map(o=>`${esc(o.n)} בסופר עכשיו · ${o.p}%`).join(' · ')}</div>`)};
 
 /* every finished shop is kept with its date and what was in the cart (family doc field trips, last 30) */
+let lastTripT='';
 const _recordTrip2=recordTrip;recordTrip=function(gone){
   _recordTrip2(gone);if(!gone.length)return;
-  const t=Date.now();
+  const t=Date.now();lastTripT=String(t);
   const miss=Object.values(items).filter(i=>i.x&&!i.d).map(i=>i.n).slice(0,40);
   setExtra(['trips',String(t)],{t,by:me||'',cart:cartName(),it:gone.slice(0,80).map(i=>({id:i.id,n:i.n,e:i.e,c:i.c,u:uOf(i),q:i.q})),...(miss.length?{miss}:{})});
   Object.keys(extra.trips||{}).sort().slice(0,-30).forEach(k=>setExtra(['trips',k],undefined));
@@ -1979,7 +1998,7 @@ const _rs3=renderSheet;renderSheet=function(){
   _rs3();if(sheetKind!=='hist')return;
   const T=Object.values(extra.trips||{}).filter(x=>x&&Array.isArray(x.it)).sort((a,b)=>b.t-a.t);
   const dt=t=>{const d=new Date(t);return `${d.getDate()}.${d.getMonth()+1} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-  $('sheetBody').insertAdjacentHTML('beforeend',`<h3 class="xh">🧾 הקניות האחרונות</h3>`+(T.length?T.map(x=>`<details class="trip"><summary><b>${dt(x.t)}</b> · ${x.it.length} מוצרים${x.miss?` · ${x.miss.length} לא היו`:''}${x.by&&x.by!==me&&famN[x.by]?` · ${esc(firstName(famN[x.by]))}`:''}</summary>
+  $('sheetBody').insertAdjacentHTML('beforeend',`<h3 class="xh">🧾 הקניות האחרונות</h3>`+(T.length?T.map(x=>`<details class="trip"><summary><b>${dt(x.t)}</b> · ${x.it.length} מוצרים${+x.sum>0?` · ${fmt(+x.sum)}`:''}${x.miss?` · ${x.miss.length} לא היו`:''}${x.by&&x.by!==me&&famN[x.by]?` · ${esc(firstName(famN[x.by]))}`:''}</summary>
     <div class="tits">${x.it.map(i=>`<span>${miniPic(i)} ${esc(i.n)}${i.u&&i.u!=='u'||+i.q>1?` <small>×${esc(fmtQ({u:i.u||'u',q:i.q||1}))}</small>`:''}</span>`).join('')}</div>
     ${x.miss?`<p class="note">🚫 לא היו בסופר: ${esc(x.miss.join(', '))}</p>`:''}<button class="ghost" type="button" data-tripagain="${x.t}">🔁 הכול שוב לרשימה</button></details>`).join(''):'<p class="note">כשמסיימים קנייה, כל קנייה נשמרת כאן עם התאריך ומה היה בעגלה.</p>'));
 };
