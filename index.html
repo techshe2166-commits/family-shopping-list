@@ -167,6 +167,11 @@ body[data-size=compact] .tile b{font-size:12px}
 .xform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .xform label{width:100%;font-size:14px;color:var(--mut)}
 .xform input,.xform select{flex:1;min-width:160px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.payask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.payask[hidden]{display:none}
+.payask>form{background:var(--card);color:var(--ink);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.25)}
+.payask h3{margin:0 0 4px;font-size:19px}.payask p{margin:0;color:var(--mut);font-size:14px}
+.payask .xform{margin-top:12px}.payask .skip{width:100%;margin-top:8px}
 .xform .addbtn{height:46px}.addbtn:disabled{opacity:.5}
 .aisle{list-style:none;padding:0;margin:8px 0}
 .aisle li{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--cc) 13%,var(--bg));border-radius:16px;padding:6px 10px;margin-bottom:6px}
@@ -878,6 +883,8 @@ try{items=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){items={}}
 let curCat='all',col=null,lastUndo=null,toastT=0,photos={},editMode=false,usr=null,me='',readOnly=false;
 const gUrl=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
 const pend=new Map();
+// writes already sent but not yet confirmed: a snapshot that arrives meanwhile must not undo them on screen
+const fly=new Map();
 
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
 function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{}),...(it.x&&!it.d?{x:1}:{})}}
@@ -888,10 +895,18 @@ function sched(id){
 }
 async function flush(id){
   if(!col)return;
-  pend.delete(id);
-  const it=items[id];
+  clearTimeout(pend.get(id));pend.delete(id);
+  const it=items[id],n=(fly.get(id)||0)+1;fly.set(id,n);
   try{ if(it) await col.doc(id).set(clean(it)); else await col.doc(id).delete(); setSync('ok') }
   catch(e){setSync(readOnly?'ro':'err')}
+  finally{if(fly.get(id)===n)fly.delete(id)}
+}
+// many items at once (clearing the cart, undo): one write for all of them, so either all are saved or none
+function flushMany(ids){
+  const tok={};ids.forEach(id=>{clearTimeout(pend.get(id));pend.delete(id);fly.set(id,tok)});
+  persistLocal();
+  const done=()=>ids.forEach(id=>{if(fly.get(id)===tok)fly.delete(id)});
+  return col.many(ids.map(id=>[id,items[id]?clean(items[id]):null])).then(()=>{done();setSync('ok')},e=>{done();setSync(readOnly?'ro':'err');lastUndo=null;toast('השינוי לא נשמר, נסו שוב')});
 }
 addEventListener('offline',()=>{if(usr)setSync('off')});addEventListener('online',()=>{if(usr)setSync('wait')});
 function setSync(s){
@@ -962,7 +977,8 @@ function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it
 function remove(ids,msg){
   const gone=ids.map(id=>items[id]).filter(Boolean);
   if(!gone.length)return;
-  gone.forEach(it=>{delete items[it.id];sched(it.id)});
+  gone.forEach(it=>delete items[it.id]);
+  if(gone.length>1&&col&&col.many)flushMany(gone.map(it=>it.id));else gone.forEach(it=>sched(it.id));
   lastUndo=gone;render();toast(msg);
 }
 function toast(msg){
@@ -1065,7 +1081,7 @@ $('q').addEventListener('input',renderTiles);
 $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
 $('cadd').addEventListener('click',addCustom);
 $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
-$('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
+$('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it});if(lastUndo.length>1&&col&&col.many)flushMany(lastUndo.map(it=>it.id));else lastUndo.forEach(it=>sched(it.id));lastUndo=null;$('toast').classList.remove('on');render()});
 let priceData=[],pricesLoading=true,pricesLoader=()=>{};
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function viewZ(z){
@@ -1714,7 +1730,7 @@ persistLocal=function(){
 function cartName(){const c=cartList().find(x=>x.id===curCart);return c?c.n:''}
 function switchCart(cid){
   if(cid===curCart){closeDrawer();return}
-  for(const [id,t] of pend){clearTimeout(t);flush(id)}pend.clear();
+  for(const [id,t] of pend){clearTimeout(t);flush(id)}pend.clear();fly.clear();
   persistLocal();
   curCart=cartList().some(c=>c.id===cid)?cid:'main';
   try{localStorage.setItem('shoplist.cart',curCart)}catch(e){}
@@ -1740,7 +1756,7 @@ $('cartsL').addEventListener('click',e=>{
     const cid=b.dataset.cdel;
     if(delArm!==cid){delArm=cid;renderDrawer();return}
     delArm='';const n=cartList().find(c=>c.id===cid)?.n||'';
-    if(curCart===cid){for(const [id,t] of pend){clearTimeout(t)}pend.clear();curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(er){}items=loadCart('main')}
+    if(curCart===cid){for(const [id,t] of pend){clearTimeout(t)}pend.clear();fly.clear();curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(er){}items=loadCart('main')}
     setExtra(['carts',cid],undefined);render();renderDrawer();lastUndo=null;toast(`העגלה "${n}" נמחקה`);
   }
 });
@@ -1948,6 +1964,19 @@ function paintShop(){
   el.innerHTML=h;el.hidden=!h;
 }
 $('shopBar').addEventListener('click',e=>{if(e.target.closest('[data-shopend]'))$('clearDone').click()});
+/* end of a shop: ask right away how much it cost (adds to this month's spending, same as in the history screen) */
+document.body.insertAdjacentHTML('beforeend',`<div class="payask" id="payAsk" hidden><form class="xform" id="payF" style="display:block"><h3>🧾 כמה עלתה הקנייה?</h3><p>הסכום נכנס להוצאות החודש ולתקציב.</p><div class="xform"><input id="payN" type="number" inputmode="decimal" min="0" max="99999" step="0.01" placeholder="₪" aria-label="סכום הקנייה בשקלים"><button class="addbtn" type="submit">שמירה</button></div><button class="ghost skip" type="button" id="paySkip">לא עכשיו</button></form></div>`);
+function closePay(){$('payAsk').hidden=true}
+$('clearDone').addEventListener('click',()=>{if(!lastTripT)return;$('payN').value='';$('payAsk').dataset.t=lastTripT;lastTripT='';$('payAsk').hidden=false;setTimeout(()=>$('payN').focus(),80)});
+$('paySkip').addEventListener('click',closePay);
+$('payAsk').addEventListener('click',e=>{if(e.target.id==='payAsk')closePay()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('payAsk').hidden)closePay()});
+$('payF').addEventListener('submit',e=>{
+  e.preventDefault();const v=Math.round((+$('payN').value||0)*100)/100;if(!(v>0&&v<1e5))return;
+  const k=monthKey();const m={...(extra.hist||{})[k]||{}};const before=+m.spend||0;m.spend=Math.round((before+v)*100)/100;
+  setExtra(['hist',k],m);const t=$('payAsk').dataset.t;if(t&&(extra.trips||{})[t])setExtra(['trips',t,'sum'],v);
+  closePay();lastUndo=null;toast('נוסף להוצאות החודש: '+fmt(v));budgetCheck(before);render();
+});
 const _toggle2=toggle;toggle=function(id){_toggle2(id);sharePresence(shopStat())};
 $('clearDone').addEventListener('click',()=>setTimeout(()=>sharePresence(shopStat()),0));
 const _render2=render;render=function(){_render2();paintShop()};
@@ -1957,9 +1986,10 @@ const _home2=renderHome;renderHome=function(){_home2();const el=$('homePane');if
   if(oth.length&&el.querySelector('.hero'))el.querySelector('.hero').insertAdjacentHTML('afterend',`<div class="shopo">🛒 ${oth.map(o=>`${esc(o.n)} בסופר עכשיו · ${o.p}%`).join(' · ')}</div>`)};
 
 /* every finished shop is kept with its date and what was in the cart (family doc field trips, last 30) */
+let lastTripT='';
 const _recordTrip2=recordTrip;recordTrip=function(gone){
   _recordTrip2(gone);if(!gone.length)return;
-  const t=Date.now();
+  const t=Date.now();lastTripT=String(t);
   const miss=Object.values(items).filter(i=>i.x&&!i.d).map(i=>i.n).slice(0,40);
   setExtra(['trips',String(t)],{t,by:me||'',cart:cartName(),it:gone.slice(0,80).map(i=>({id:i.id,n:i.n,e:i.e,c:i.c,u:uOf(i),q:i.q})),...(miss.length?{miss}:{})});
   Object.keys(extra.trips||{}).sort().slice(0,-30).forEach(k=>setExtra(['trips',k],undefined));
@@ -1968,7 +1998,7 @@ const _rs3=renderSheet;renderSheet=function(){
   _rs3();if(sheetKind!=='hist')return;
   const T=Object.values(extra.trips||{}).filter(x=>x&&Array.isArray(x.it)).sort((a,b)=>b.t-a.t);
   const dt=t=>{const d=new Date(t);return `${d.getDate()}.${d.getMonth()+1} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-  $('sheetBody').insertAdjacentHTML('beforeend',`<h3 class="xh">🧾 הקניות האחרונות</h3>`+(T.length?T.map(x=>`<details class="trip"><summary><b>${dt(x.t)}</b> · ${x.it.length} מוצרים${x.miss?` · ${x.miss.length} לא היו`:''}${x.by&&x.by!==me&&famN[x.by]?` · ${esc(firstName(famN[x.by]))}`:''}</summary>
+  $('sheetBody').insertAdjacentHTML('beforeend',`<h3 class="xh">🧾 הקניות האחרונות</h3>`+(T.length?T.map(x=>`<details class="trip"><summary><b>${dt(x.t)}</b> · ${x.it.length} מוצרים${+x.sum>0?` · ${fmt(+x.sum)}`:''}${x.miss?` · ${x.miss.length} לא היו`:''}${x.by&&x.by!==me&&famN[x.by]?` · ${esc(firstName(famN[x.by]))}`:''}</summary>
     <div class="tits">${x.it.map(i=>`<span>${miniPic(i)} ${esc(i.n)}${i.u&&i.u!=='u'||+i.q>1?` <small>×${esc(fmtQ({u:i.u||'u',q:i.q||1}))}</small>`:''}</span>`).join('')}</div>
     ${x.miss?`<p class="note">🚫 לא היו בסופר: ${esc(x.miss.join(', '))}</p>`:''}<button class="ghost" type="button" data-tripagain="${x.t}">🔁 הכול שוב לרשימה</button></details>`).join(''):'<p class="note">כשמסיימים קנייה, כל קנייה נשמרת כאן עם התאריך ומה היה בעגלה.</p>'));
 };
@@ -2135,7 +2165,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}
       const src=curCart==='main'?docMain:(((v.carts||{})[curCart]||{}).items||{}),next={};
       Object.keys(src).forEach(id=>{const it=src[id];if(it&&it.n)next[id]=clean({...it,id})});
-      for(const id of pend.keys()){if(items[id])next[id]=items[id];else delete next[id]}
+      for(const id of new Set([...pend.keys(),...fly.keys()])){if(items[id])next[id]=items[id];else delete next[id]}
       const fresh1=!d.metadata.fromCache&&!d.metadata.hasPendingWrites;
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
@@ -2147,7 +2177,8 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       extra.shop=v.shop&&typeof v.shop==='object'?v.shop:{};extra.trips=v.trips&&typeof v.trips==='object'?v.trips:{};
       col={doc:id=>({
         set:val=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
-        delete:()=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
+        delete:()=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())}),
+        many:ops=>{const a=[];ops.forEach(([id,v])=>a.push(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),v||F.deleteField()));return famUpd(...a)}};
       const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';myR=a&&[3,5,10,15].includes(+a.r)?+a.r:10;showArea();
       setSync(!navigator.onLine?'off':d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
