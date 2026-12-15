@@ -878,6 +878,8 @@ try{items=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){items={}}
 let curCat='all',col=null,lastUndo=null,toastT=0,photos={},editMode=false,usr=null,me='',readOnly=false;
 const gUrl=n=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(n);
 const pend=new Map();
+// writes already sent but not yet confirmed: a snapshot that arrives meanwhile must not undo them on screen
+const fly=new Map();
 
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
 function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{}),...(it.x&&!it.d?{x:1}:{})}}
@@ -888,10 +890,18 @@ function sched(id){
 }
 async function flush(id){
   if(!col)return;
-  pend.delete(id);
-  const it=items[id];
+  clearTimeout(pend.get(id));pend.delete(id);
+  const it=items[id],n=(fly.get(id)||0)+1;fly.set(id,n);
   try{ if(it) await col.doc(id).set(clean(it)); else await col.doc(id).delete(); setSync('ok') }
   catch(e){setSync(readOnly?'ro':'err')}
+  finally{if(fly.get(id)===n)fly.delete(id)}
+}
+// many items at once (clearing the cart, undo): one write for all of them, so either all are saved or none
+function flushMany(ids){
+  const tok={};ids.forEach(id=>{clearTimeout(pend.get(id));pend.delete(id);fly.set(id,tok)});
+  persistLocal();
+  const done=()=>ids.forEach(id=>{if(fly.get(id)===tok)fly.delete(id)});
+  return col.many(ids.map(id=>[id,items[id]?clean(items[id]):null])).then(()=>{done();setSync('ok')},e=>{done();setSync(readOnly?'ro':'err');lastUndo=null;toast('השינוי לא נשמר, נסו שוב')});
 }
 addEventListener('offline',()=>{if(usr)setSync('off')});addEventListener('online',()=>{if(usr)setSync('wait')});
 function setSync(s){
@@ -962,7 +972,8 @@ function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it
 function remove(ids,msg){
   const gone=ids.map(id=>items[id]).filter(Boolean);
   if(!gone.length)return;
-  gone.forEach(it=>{delete items[it.id];sched(it.id)});
+  gone.forEach(it=>delete items[it.id]);
+  if(gone.length>1&&col&&col.many)flushMany(gone.map(it=>it.id));else gone.forEach(it=>sched(it.id));
   lastUndo=gone;render();toast(msg);
 }
 function toast(msg){
@@ -1065,7 +1076,7 @@ $('q').addEventListener('input',renderTiles);
 $('sf').addEventListener('submit',e=>{e.preventDefault();addCustom()});
 $('cadd').addEventListener('click',addCustom);
 $('clearDone').addEventListener('click',()=>{const ids=Object.values(items).filter(i=>i.d).map(i=>i.id);recordTrip(ids.map(id=>items[id]));remove(ids,`${ids.length} מוצרים נוקו מהרשימה`)});
-$('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it;sched(it.id)});lastUndo=null;$('toast').classList.remove('on');render()});
+$('undo').addEventListener('click',()=>{if(!lastUndo)return;lastUndo.forEach(it=>{if(it._del)delete items[it.id];else items[it.id]=it});if(lastUndo.length>1&&col&&col.many)flushMany(lastUndo.map(it=>it.id));else lastUndo.forEach(it=>sched(it.id));lastUndo=null;$('toast').classList.remove('on');render()});
 let priceData=[],pricesLoading=true,pricesLoader=()=>{};
 function fmt(x){return typeof x==='number'&&isFinite(x)?'₪'+x.toFixed(2):'—'}
 function viewZ(z){
@@ -1714,7 +1725,7 @@ persistLocal=function(){
 function cartName(){const c=cartList().find(x=>x.id===curCart);return c?c.n:''}
 function switchCart(cid){
   if(cid===curCart){closeDrawer();return}
-  for(const [id,t] of pend){clearTimeout(t);flush(id)}pend.clear();
+  for(const [id,t] of pend){clearTimeout(t);flush(id)}pend.clear();fly.clear();
   persistLocal();
   curCart=cartList().some(c=>c.id===cid)?cid:'main';
   try{localStorage.setItem('shoplist.cart',curCart)}catch(e){}
@@ -1740,7 +1751,7 @@ $('cartsL').addEventListener('click',e=>{
     const cid=b.dataset.cdel;
     if(delArm!==cid){delArm=cid;renderDrawer();return}
     delArm='';const n=cartList().find(c=>c.id===cid)?.n||'';
-    if(curCart===cid){for(const [id,t] of pend){clearTimeout(t)}pend.clear();curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(er){}items=loadCart('main')}
+    if(curCart===cid){for(const [id,t] of pend){clearTimeout(t)}pend.clear();fly.clear();curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(er){}items=loadCart('main')}
     setExtra(['carts',cid],undefined);render();renderDrawer();lastUndo=null;toast(`העגלה "${n}" נמחקה`);
   }
 });
@@ -2135,7 +2146,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       if(curCart!=='main'&&!(v.carts||{})[curCart]&&!d.metadata.hasPendingWrites){curCart='main';try{localStorage.setItem('shoplist.cart','main')}catch(e){}}
       const src=curCart==='main'?docMain:(((v.carts||{})[curCart]||{}).items||{}),next={};
       Object.keys(src).forEach(id=>{const it=src[id];if(it&&it.n)next[id]=clean({...it,id})});
-      for(const id of pend.keys()){if(items[id])next[id]=items[id];else delete next[id]}
+      for(const id of new Set([...pend.keys(),...fly.keys()])){if(items[id])next[id]=items[id];else delete next[id]}
       const fresh1=!d.metadata.fromCache&&!d.metadata.hasPendingWrites;
       if(seenFirst&&fresh1)notifyAdded(Object.values(next).filter(i=>!items[i.id]&&i.by&&i.by!==me));
       if(fresh1)seenFirst=true;
@@ -2147,7 +2158,8 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       extra.shop=v.shop&&typeof v.shop==='object'?v.shop:{};extra.trips=v.trips&&typeof v.trips==='object'?v.trips:{};
       col={doc:id=>({
         set:val=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),val),
-        delete:()=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())})};
+        delete:()=>famUpd(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),F.deleteField())}),
+        many:ops=>{const a=[];ops.forEach(([id,v])=>a.push(new F.FieldPath(...(curCart==='main'?['items',id]:['carts',curCart,'items',id])),v||F.deleteField()));return famUpd(...a)}};
       const a=famAreas[me];myArea=a&&typeof a.city==='string'?a.city:'';myR=a&&[3,5,10,15].includes(+a.r)?+a.r:10;showArea();
       setSync(!navigator.onLine?'off':d.metadata.fromCache?'local':'ok');render();
       for(const id of pend.keys())flush(id);
