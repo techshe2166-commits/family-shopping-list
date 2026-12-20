@@ -1,5 +1,5 @@
 import {initializeTestEnvironment, assertSucceeds as ok, assertFails as no} from '@firebase/rules-unit-testing';
-import {doc, getDoc, setDoc, updateDoc, writeBatch, serverTimestamp, arrayUnion, arrayRemove, increment, deleteField, FieldPath} from 'firebase/firestore';
+import {doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, arrayUnion, arrayRemove, increment, deleteField, FieldPath} from 'firebase/firestore';
 import fs from 'fs';
 const env = await initializeTestEnvironment({projectId:'demo-x', firestore:{rules:fs.readFileSync('firestore.rules','utf8'), host:'127.0.0.1', port:8085}});
 const day = String(Math.floor(Date.now()/864e5));
@@ -63,4 +63,19 @@ await t('prices get ok', ok(getDoc(doc(A,'prices','haifa'))));
 await t('prices write fails', no(setDoc(doc(A,'prices','haifa'),{a:2})));
 await t('prices get signed-out fails', no(getDoc(doc(env.unauthenticatedContext().firestore(),'prices','haifa'))));
 await t('hist read fails', no(getDoc(doc(A,'hist','haifa'))));
+// deleting an account
+const F2='famDELDELDELDEL7';
+await t('gil creates a family', create('gil',F2));
+const G=db('gil'), g2=doc(G,'families',F2);
+await t('gil creates invite', ok(updateDoc(g2,'inv',{c:CODE,x:Date.now()+7*864e5-36e5},...W())));
+const join2=(u)=>{const d=db(u);const b=writeBatch(d);b.set(doc(d,'users',u),{fam:F2,inv:CODE},{merge:true});b.update(doc(d,'families',F2),'members',arrayUnion(u),new FieldPath('names',u),'H',...W());return b.commit()};
+await t('hal joins', ok(join2('hal')));
+await t('delete family with other members fails', no(deleteDoc(g2)));
+await t('member (not sole) deletes family fails', no(deleteDoc(doc(db('hal'),'families',F2))));
+await t('outsider deletes family fails', no(deleteDoc(doc(db('eve'),'families',F2))));
+await t('hal leaves and removes own name', ok(updateDoc(doc(db('hal'),'families',F2),'members',arrayRemove('hal'),new FieldPath('names','hal'),deleteField(),...W())));
+await t('delete other users doc fails', no(deleteDoc(doc(G,'users','hal'))));
+await t('hal deletes own users doc', ok(deleteDoc(doc(db('hal'),'users','hal'))));
+await t('sole member gil deletes family', ok(deleteDoc(g2)));
+await t('gil deletes own users doc', ok(deleteDoc(doc(G,'users','gil'))));
 console.log(`\n${pass} passed, ${fail} failed`);await env.cleanup();process.exit(fail?1:0);
