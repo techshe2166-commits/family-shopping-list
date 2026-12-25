@@ -7,7 +7,7 @@ Runs on GitHub Actions (free for public repos); Firestore usage is a few
 documents per area per night, far inside the free Spark plan.
 Without the FIREBASE_SERVICE_ACCOUNT secret it runs as a dry run on DRY_AREAS.
 """
-import asyncio, glob, hashlib, json, os, re, shutil, sys, time
+import asyncio, glob, hashlib, json, os, re, shutil, sys, time, zlib
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
@@ -507,6 +507,18 @@ def remember(hist, key, name, price, today):
         pts[str(today)] = price
 
 
+def pack_hist(hist):
+    """One compressed field. As a plain map Firestore indexes every price separately,
+    and a document may hold at most 40,000 index entries."""
+    return zlib.compress(json.dumps(hist, ensure_ascii=False, separators=(",", ":")).encode(), 9)
+
+
+def unpack_hist(doc):
+    if doc.get("z"):
+        return json.loads(zlib.decompress(doc["z"]))
+    return doc.get("p") or {}  # the older, uncompressed format
+
+
 def prune(hist, today):
     for k in list(hist):
         pts = hist[k]["d"]
@@ -782,12 +794,13 @@ async def main():
     for key, a in by_area.items():
         log(f"== {a['area']} ({len(a['items'])} items)")
         cols, deals = [], []
-        prev, prevd, hist = {}, {}, {}
+        prev, prevd, hist, hist_ok = {}, {}, {}, False
         if db is not None:  # last good data, used when a chain has not published today's file yet
             try:
                 prev = (db.collection("prices").document(key).get().to_dict() or {})
                 prevd = (db.collection("deals").document(key).get().to_dict() or {})
-                hist = (db.collection("hist").document(key).get().to_dict() or {}).get("p") or {}
+                hist = unpack_hist(db.collection("hist").document(key).get().to_dict() or {})
+                hist_ok = True
             except Exception as e:
                 log("  could not read previous data", e)
         near = near_stores(stores, a["area"])
@@ -894,11 +907,6 @@ async def main():
             if each and d.get("ch") and d.get("code"):
                 d.update(verdict(hist.get(f"{d['ch']}|{d['code']}"), each, d.get("reg"), today_n))
         prune(hist, today_n)
-        hdoc = {"area": a["area"], "p": hist}
-        if changed(db, "hist", key, hdoc):
-            if db is not None and not DRY:
-                db.collection("hist").document(key).set(hdoc)
-            log(f"  hist: saved ({len(hist)} products)")
         if DRY:
             log("  club values:", sorted(CLUBV)[:20])
             log("  verdicts:", sum(d.get("v") == "low" for d in deals), "lowest,", sum(d.get("v") == "fake" for d in deals), "not real")
@@ -912,6 +920,16 @@ async def main():
                 log(f"  {col}: saved")
             else:
                 log(f"  {col}: no change")
+        # last, and never fatal: the price memory must not hold back the prices themselves
+        try:
+            hdoc = {"area": a["area"], "p": hist}
+            if changed(db, "hist", key, hdoc):
+                z = pack_hist(hist)
+                if db is not None and not DRY and hist_ok:  # after a failed read, don't replace the history
+                    db.collection("hist").document(key).set({"area": a["area"], "z": z, "h": hdoc["h"]})
+                log(f"  hist: {len(hist)} products, {len(z) // 1024} KB")
+        except Exception as e:
+            log("  hist: save FAILED", type(e).__name__, str(e)[:200])
     agent(db, fams, area_deals, today_iso)
     if db is not None and not DRY and GEO_DIRTY[0]:
         db.collection("meta").document("geo").set({"pts": GEO})
