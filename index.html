@@ -1804,7 +1804,7 @@ function applySize(v){if(!SIZES.some(x=>x[0]===v))v='normal';document.body.datas
 $('sizeBtn').addEventListener('click',()=>{const i=SIZES.findIndex(x=>x[0]===document.body.dataset.size);applySize(SIZES[(i+1)%SIZES.length][0])});
 applySize(localStorage.getItem('shoplist.size')||'normal');
 /* ===== Home screen, grouped ☰ menu, settings screen ===== */
-let famN={},famMem=null,famOwner='',memberAct=null;
+let famN={},famMem=null,famOwner='',memberAct=null,delAcct=null;
 const AVC=['#5b8def','#e2617a','#4caf7a','#e8a33d','#8e6bd8','#2fa3a8'];
 const avColor=id=>{let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return AVC[h%AVC.length]};
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
@@ -1923,6 +1923,15 @@ $('sPhotos').addEventListener('click',()=>{const on=localStorage.getItem('shopli
 sg('sgGen').appendChild($('outBtn'));
 [$('inviteBtn'),$('areaBtn'),$('bellBtn'),$('instBtn')].forEach(b=>{b.classList.add('nav');iconize(b)});
 $('outBtn').innerHTML='<span class="ic">🚪</span>יציאה מהחשבון';$('outBtn').classList.add('red');
+// Delete account (Google Play requires it in the app): two taps, then everything of mine is removed.
+sg('sgGen').insertAdjacentHTML('beforeend','<button type="button" class="red" id="delAccBtn" hidden><span class="ic">🗑️</span><span id="delAccT">מחיקת החשבון שלי</span></button><a class="nav" href="delete-account.html"><span class="ic">ℹ️</span>מה נמחק כשמוחקים חשבון</a>');
+let delArmT=0;
+$('delAccBtn').addEventListener('click',async()=>{
+  if(!delAcct)return;
+  if(!delArmT){delArmT=setTimeout(()=>{delArmT=0;$('delAccT').textContent='מחיקת החשבון שלי'},6000);
+    $('delAccT').textContent=(famMem&&famMem.length>1)?'בטוח? תצא מהרשימה המשפחתית והחשבון יימחק':'בטוח? הרשימה וכל המידע יימחקו לצמיתות';return}
+  clearTimeout(delArmT);delArmT=0;$('delAccT').textContent='מוחק…';
+  try{await delAcct()}catch(e){console.warn('delete',e);lastUndo=null;toast('המחיקה לא הושלמה, נסו שוב');$('delAccT').textContent='מחיקת החשבון שלי'}});
 $('helpBtn').classList.add('nav');
 const DIETN={kosher:'כשר',gluten:'בלי גלוטן',milk:'בלי חלב',nuts:'בלי אגוזים',eggs:'בלי ביצים',sesame:'בלי שומשום',fish:'בלי דגים',vegan:'טבעוני',veg:'צמחוני'};
 function renderSet(){
@@ -2215,6 +2224,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   catch(e){db=F.getFirestore(app)}
   const joinRaw=new URLSearchParams(location.search).get('join')||'';
   const [joinId,joinCode]=joinRaw.split('.');
+  if(/[?&]deleted=1/.test(location.search)){$('lmsg').textContent='החשבון והמידע שלך נמחקו. תודה שהשתמשת ברשימת הקניות 💚';history.replaceState(null,'',location.pathname)}
   if(joinId)$('lmsg').textContent='הוזמנת להצטרף לרשימת הקניות של המשפחה. מתחברים פעם אחת, ומיד רואים את הרשימה המשותפת.';
   $('loginBtn').addEventListener('click',async()=>{
     $('lerr').textContent='';
@@ -2263,8 +2273,8 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
   Au.onAuthStateChanged(auth,async u=>{
     if(stop){stop();stop=null}
     col=null;fdoc=null;
-    extraSave=null;dealsLoad=null;dealData=null;famUpd=null;memberAct=null;famMem=null;famWc={};famInv=null;
-    if(!u){usr=null;me='';$('login').hidden=false;['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=true);setSync('out');return}
+    extraSave=null;dealsLoad=null;dealData=null;famUpd=null;memberAct=null;delAcct=null;famMem=null;famWc={};famInv=null;
+    if(!u){usr=null;me='';$('login').hidden=false;['inviteBtn','outBtn','areaBtn','delAccBtn'].forEach(i=>$(i).hidden=true);setSync('out');return}
     $('login').hidden=true;setSync('wait');
     me=u.uid;
     const name=(u.displayName||u.email||'').slice(0,60);
@@ -2306,6 +2316,27 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
       ['push','shop','areas'].forEach(k=>args.push(new F.FieldPath(k,uid),F.deleteField()));
       await famUpd(...args);
       if(uid===me){localStorage.removeItem(LF);await F.setDoc(uref,{fam:''},{merge:true});location.replace(location.pathname)}};
+    // Delete my account: leave the family (or delete it if I'm the only one), my user doc, then the sign-in itself.
+    delAcct=async()=>{
+      window.__leaving=1;if(stop){stop();stop=null}
+      const others=(famMem||[]).filter(x=>x!==me);
+      if(others.length){
+        const args=[new F.FieldPath('members'),F.arrayRemove(me),new F.FieldPath('names',me),F.deleteField()];
+        ['push','shop','areas'].forEach(k=>args.push(new F.FieldPath(k,me),F.deleteField()));
+        await famUpd(...args);
+      }else{
+        try{await F.deleteDoc(ref)}
+        catch(e){// older rules: empty the list instead
+          await famUpd({items:{},carts:{},lists:{},hist:{},codes:{},buys:{},mine:{},trips:{},shop:{},push:{},areas:{},names:{},watch:{},noAlt:{},noDeal:{},order:[],diet:[],title:'',mainName:'',budget:0})}
+      }
+      try{await F.deleteDoc(uref)}catch(e){await F.setDoc(uref,{fam:''}).catch(()=>{})}
+      const cu=auth.currentUser;
+      try{await Au.deleteUser(cu)}
+      catch(e){if(!/requires-recent-login/.test(e.code||''))throw e;
+        await Au.reauthenticateWithPopup(cu,new Au.GoogleAuthProvider());await Au.deleteUser(cu)}
+      try{Object.keys(localStorage).filter(k=>k.startsWith('shoplist.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+      try{await F.terminate(db);await F.clearIndexedDbPersistence(db)}catch(e){}
+      location.replace(location.pathname+'?deleted=1')};
     let namesChecked=fresh,seenFirst=false;
     extraSave=(path,val)=>famUpd(new F.FieldPath(...path),val===undefined?F.deleteField():val);
     // phone alerts when the app is closed: register this device with Firebase Cloud Messaging
@@ -2347,7 +2378,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     },e=>{if(e&&e.code==='permission-denied'){localStorage.removeItem(LF);noAccess(async()=>{await F.setDoc(uref,{fam:''},{merge:true});location.replace(location.pathname)})}setSync('err')});
     usr={profiles:async ids=>{const o={};ids.forEach(i=>o[i]={name:famNames[i]});return o}};
     areaDoc={set:val=>famUpd(new F.FieldPath('areas',me),val)};
-    ['inviteBtn','outBtn','areaBtn'].forEach(i=>$(i).hidden=false);
+    ['inviteBtn','outBtn','areaBtn','delAccBtn'].forEach(i=>$(i).hidden=false);
     render();maybeGuide();
   });
 })();
