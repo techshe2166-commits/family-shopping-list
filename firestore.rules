@@ -101,7 +101,8 @@ service cloud.firestore {
         && (request.resource.data.get('mk', null) == resource.data.get('mk', null)
             || (request.resource.data.get('mk', null) == request.time
                 && (!('mk' in resource.data) || request.time > resource.data.mk + duration.value(1, 'h'))));
-      allow delete: if false;
+      // deleting your own account removes this document too
+      allow delete: if signedIn() && request.auth.uid == uid;
     }
 
     function isUpdateOk(aff) {
@@ -132,7 +133,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.fam == fid;
 
       allow update: if signedIn() && isUpdateOk(request.resource.data.diff(resource.data).affectedKeys());
-      allow delete: if false;
+      // the last member left deletes the family when deleting their account
+      allow delete: if signedIn() && resource.data.members == [request.auth.uid];
     }
 
     // Supermarket prices and deals per area, written only by the price job.
