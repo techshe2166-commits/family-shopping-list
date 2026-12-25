@@ -533,6 +533,18 @@ html[data-look=dark] .row:not(.done) .chk{color:transparent}
 .shopb .sbar{height:12px;border-radius:9px;background:var(--soft);overflow:hidden;display:flex}.shopb .sbar i{display:block;height:100%;background:#3f9b3a;transition:width .3s}.shopb .sbar i.m{background:#e07a5f}
 .shopb small{color:var(--mut);font-size:13px}.shopb.fin{box-shadow:0 0 0 2px #3f9b3a}
 .trip{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.trip summary{cursor:pointer;font-size:15px}.trip .tits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.trip .tits span{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:10px;padding:3px 8px;font-size:13px}.trip .mart{width:22px;height:22px}
+/* running total and register check */
+#runBar{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:9;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 8px 8px 14px;padding-inline:14px 8px;margin:0 0 10px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+#runBar .rs{flex:1;min-width:0}#runBar b{display:block;font:800 23px/1.15 Rubik,sans-serif;font-variant-numeric:tabular-nums}#runBar small{display:block;font-size:12.5px;opacity:.8}
+#runBar button{flex:none;border:0;border-radius:12px;min-height:42px;padding:0 13px;background:var(--bg);color:var(--ink);font-weight:700;font-size:14px}
+.rstore{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:2px}.rstore select{flex:1;min-width:0;height:42px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px}.rstore.ask{font-weight:700}.rstore.ask select{border-color:var(--ink)}
+.ptag{display:inline-block;vertical-align:1px;border:0;background:var(--soft);color:var(--ink);border-radius:8px;padding:1px 7px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;text-decoration:none}.ptag.ok{background:color-mix(in srgb,#3f9b3a 20%,var(--card))}
+#regChk>form{max-height:88vh;overflow:auto}#prEd{z-index:70}
+.rgap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0;text-align:center}.rgap div{background:var(--soft);border-radius:12px;padding:8px 4px}.rgap b{display:block;font-size:17px;font-variant-numeric:tabular-nums;direction:ltr}.rgap small{color:var(--mut);font-size:12.5px}
+.rgap.ok div:last-child{background:color-mix(in srgb,#3f9b3a 22%,var(--card))}.rgap.bad div:last-child{background:color-mix(in srgb,#e0a030 26%,var(--card))}
+.rok{font-weight:700;margin:4px 0 8px}.payask h4{margin:12px 0 4px;font-size:15px}
+.sus{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}.sus.top{border:2px solid #3f9b3a}.sus>div{flex:1;min-width:0}.sus b{display:block;font-size:15px}.sus small{display:block;color:var(--mut);font-size:13px}.sus .mart,.sus .mpho{width:34px;height:34px;flex:none;object-fit:cover;border-radius:8px}.sus .ghost{flex:none;max-width:38%}
+.unc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.unc button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:14px}
 .shopo{margin:0 0 10px;padding:8px 12px;border-radius:14px;background:var(--soft);font-size:14px;font-weight:600}
 </style>
 <style>
@@ -894,8 +906,9 @@ const pend=new Map();
 // writes already sent but not yet confirmed: a snapshot that arrives meanwhile must not undo them on screen
 const fly=new Map();
 
+const r2=x=>Math.round(x*100)/100;
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
-function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{}),...(it.x&&!it.d?{x:1}:{})}}
+function clean(it){return{id:it.id,n:String(it.n).slice(0,60),e:String(it.e||'🛒').slice(0,8),c:CAT[it.c]?it.c:'pantry',u:UNAME[it.u]?it.u:defUnit(it.id,it.n),q:fixQ(it.q||1,UNAME[it.u]?it.u:defUnit(it.id,it.n)),d:!!it.d,t:+it.t||Date.now(),by:typeof it.by==='string'?it.by.slice(0,200):'',...(Array.isArray(it.al)&&it.al.length?{al:it.al.filter(x=>typeof x==='string').slice(0,8)}:{}),...(typeof it.note==='string'&&it.note.trim()?{note:it.note.trim().slice(0,80)}:{}),...(it.x&&!it.d?{x:1}:{}),...(it.pr&&+it.pr.v>0&&+it.pr.v<1e4?{pr:{v:r2(+it.pr.v),t:+it.pr.t||0,...(it.pr.l?{l:1}:{}),...(it.pr.s?{s:String(it.pr.s).slice(0,40)}:{})}}:{})}}
 function sched(id){
   persistLocal();
   clearTimeout(pend.get(id));
@@ -979,9 +992,9 @@ function add(p,q){
   else{const u=UNAME[p.u]?p.u:defUnit(p.id,p.n);items[p.id]={id:p.id,n:p.n,e:p.e,c:p.c,u,q:fixQ(q||1,u),d:false,t:Date.now(),by:me,...(p.al?{al:p.al}:{})};const di=dietIssues(items[p.id]);if(di.length){lastUndo=null;toast(`⚠️ ${p.n}: ${di.map(k=>DIET_WARN[k]).join(', ')}`)}}
   sched(p.id);render();
 }
-function setQ(id,dq){const it=items[id];if(!it)return;if(dq<0&&atMin(it)){remove([id],`${it.n} הוסר מהרשימה`);return}it.u=it.u||defUnit(it.id,it.n);it.q=fixQ(it.q+dq*stepOf(it),it.u);sched(id);render()}
-function cycleU(id){const it=items[id];if(!it)return;const order=['u','kg','pk'];const nu=order[(order.indexOf(uOf(it))+1)%3];it.q=nu==='kg'?1:fixQ(it.q,nu);it.u=nu;sched(id);render()}
-function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it.d;if(it.d)delete it.x;sched(id);lastUndo=[prev];render();toast(it.d?`✓ ${it.n} בעגלה`:`${it.n} חזר לרשימה`)}
+function setQ(id,dq){const it=items[id];if(!it)return;if(dq<0&&atMin(it)){remove([id],`${it.n} הוסר מהרשימה`);return}it.u=it.u||defUnit(it.id,it.n);it.q=fixQ(it.q+dq*stepOf(it),it.u);if(it.pr&&it.pr.l)delete it.pr;sched(id);render()}
+function cycleU(id){const it=items[id];if(!it)return;const order=['u','kg','pk'];const nu=order[(order.indexOf(uOf(it))+1)%3];it.q=nu==='kg'?1:fixQ(it.q,nu);it.u=nu;delete it.pr;sched(id);render()}
+function toggle(id){const it=items[id];if(!it)return;const prev={...it};it.d=!it.d;if(it.d)delete it.x;sched(id);lastUndo=[prev];render();toast((it.d?`✓ ${it.n} בעגלה`:`${it.n} חזר לרשימה`)+runTxt())}
 function remove(ids,msg){
   const gone=ids.map(id=>items[id]).filter(Boolean);
   if(!gone.length)return;
@@ -1020,7 +1033,7 @@ function render(){
       return `<div class="grp" style="--cc:${c.c}"><h3 class="gh"><span class="emo">${c.e}</span>${c.n}${left?`<span class="cnt">${left}</span>`:''}</h3>`+g.map(i=>`
       <div class="row${i.d?' done':''}${i.x&&!i.d?' miss':''}">
         <a class="pic" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener" style="background:${tint(c.c,16)}" aria-label="חיפוש תמונה של ${esc(i.n)} בגוגל">${picHTML(i)}</a>
-        <div class="nm">${esc(i.n)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.x&&!i.d?'<span class="misst">🚫 לא היה בסופר</span>':''}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button>${i.d?'':`<button class="rm" data-miss="${esc(i.id)}">${i.x?'בכל זאת נמצא':'לא היה בסופר'}</button>`}${String(i.id).startsWith('c-')?`<button class="rm" data-keep="${esc(i.id)}">${mineList().some(m=>m.n===i.n)?'★ מוצר קבוע':'☆ לשמור כקבוע'}</button>`:''}<button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
+        <div class="nm">${esc(i.n)} ${priceTag(i)}${isNew(i)?'<span class="new">חדש</span>':''}${dietIssues(i).map(k=>`<span class="warn">⚠️ ${DIET_WARN[k]}</span>`).join('')}${i.x&&!i.d?'<span class="misst">🚫 לא היה בסופר</span>':''}${i.note?`<small class="inote">📝 ${esc(i.note)}</small>`:''}${i.by&&usr?`<small class="by" data-by="${esc(i.by)}"></small>`:''}<span class="links"><a class="rm" href="${esc(gUrl(i.n))}" target="_blank" rel="noopener">איך זה נראה?</a><button class="rm" data-note="${esc(i.id)}">${i.note?'עריכת הערה':'הערה'}</button>${i.d?'':`<button class="rm" data-miss="${esc(i.id)}">${i.x?'בכל זאת נמצא':'לא היה בסופר'}</button>`}${String(i.id).startsWith('c-')?`<button class="rm" data-keep="${esc(i.id)}">${mineList().some(m=>m.n===i.n)?'★ מוצר קבוע':'☆ לשמור כקבוע'}</button>`:''}<button class="rm" data-rm="${esc(i.id)}">הסרה</button></span></div>
         <div class="qcol"><div class="qty"><button data-q="${esc(i.id)}" data-d="1" aria-label="יותר">+</button><span>${fmtQ(i)}</span><button data-q="${esc(i.id)}" data-d="-1" aria-label="${atMin(i)?'הסרה':'פחות'}">−</button></div><button class="unit" data-u="${esc(i.id)}" aria-label="החלפת יחידה: ${esc(i.n)}">${uOf(i)==='u'?'יחידות':uOf(i)==='kg'?'במשקל':'חבילות'} ⇄</button></div>
         <button class="chk" data-t="${esc(i.id)}" aria-label="${i.d?'החזרה לרשימה':'סימון שנלקח'}: ${esc(i.n)}" aria-pressed="${i.d}">✓</button>
       </div>`).join('')+'</div>';
@@ -1482,7 +1495,7 @@ const DISMISS='shoplist.dismiss';
 let dismissed={};try{dismissed=JSON.parse(localStorage.getItem(DISMISS)||'{}')||{}}catch(e){}
 function noteBuys(gone){
   const B={...(extra.buys||{})};const now=Date.now();
-  gone.forEach(i=>{const v=B[i.id]||{n:i.n,e:i.e,c:i.c,d:[]};const d=Array.isArray(v.d)?v.d.slice(-5):[];if(!d.length||now-d[d.length-1]>36e5*12)d.push(now);B[i.id]={n:i.n,e:i.e,c:i.c,d}});
+  gone.forEach(i=>{const v=B[i.id]||{n:i.n,e:i.e,c:i.c,d:[]};const d=Array.isArray(v.d)?v.d.slice(-5):[];if(!d.length||now-d[d.length-1]>36e5*12)d.push(now);const p=paidMemo(i,v.p,now);B[i.id]={n:i.n,e:i.e,c:i.c,d,...(p?{p}:{})}});
   const keep=Object.entries(B).sort((a,b)=>(b[1].d.slice(-1)[0]||0)-(a[1].d.slice(-1)[0]||0)).slice(0,150);
   setExtra(['buys'],Object.fromEntries(keep));
 }
@@ -1980,7 +1993,7 @@ $('shopBar').addEventListener('click',e=>{if(e.target.closest('[data-shopend]'))
 /* end of a shop: ask right away how much it cost (adds to this month's spending, same as in the history screen) */
 document.body.insertAdjacentHTML('beforeend',`<div class="payask" id="payAsk" hidden><form class="xform" id="payF" style="display:block"><h3>🧾 כמה עלתה הקנייה?</h3><p>הסכום נכנס להוצאות החודש ולתקציב.</p><div class="xform"><input id="payN" type="number" inputmode="decimal" min="0" max="99999" step="0.01" placeholder="₪" aria-label="סכום הקנייה בשקלים"><button class="addbtn" type="submit">שמירה</button></div><button class="ghost skip" type="button" id="paySkip">לא עכשיו</button></form></div>`);
 function closePay(){$('payAsk').hidden=true}
-$('clearDone').addEventListener('click',()=>{if(!lastTripT)return;$('payN').value='';$('payAsk').dataset.t=lastTripT;lastTripT='';$('payAsk').hidden=false;setTimeout(()=>$('payN').focus(),80)});
+$('clearDone').addEventListener('click',()=>{if(!lastTripT)return;$('payN').value=regPaid&&regCart===curCart?regPaid:'';regPaid=0;$('payAsk').dataset.t=lastTripT;lastTripT='';$('payAsk').hidden=false;setTimeout(()=>$('payN').focus(),80)});
 $('paySkip').addEventListener('click',closePay);
 $('payAsk').addEventListener('click',e=>{if(e.target.id==='payAsk')closePay()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('payAsk').hidden)closePay()});
@@ -1997,6 +2010,139 @@ const _home2=renderHome;renderHome=function(){_home2();const el=$('homePane');if
   const st=shopStat(),oth=othersShopping(),hero=el.querySelector('.hero p');
   if(hero&&st.done)hero.innerHTML=`🛒 באמצע קנייה · <b>${st.p}%</b> · ${st.done} מתוך ${st.all} בעגלה${st.miss?` · ${st.miss} לא היו`:''}`;
   if(oth.length&&el.querySelector('.hero'))el.querySelector('.hero').insertAdjacentHTML('afterend',`<div class="shopo">🛒 ${oth.map(o=>`${esc(o.n)} בסופר עכשיו · ${o.p}%`).join(' · ')}</div>`)};
+
+/* ---- running total while shopping, and a check against the register ----
+   A price comes from (best first): what was typed today, what the family paid last time in the same chain,
+   the product's price in the chosen store, the middle price in the area. The store prices are of a typical
+   product with that name, not of the exact brand, so sums that use them are shown with ≈. */
+const STK='shoplist.store',PR_TTL=36*36e5,MEMO_TTL=60*864e5;
+let storePick=localStorage.getItem(STK)||'',regPaid=0,regCart='',pctx=null;
+const lowT=s=>String(s||'').trim().toLowerCase();
+function priceCtx(){
+  if(pctx&&pctx.pd===priceData&&pctx.pick===storePick&&pctx.area===myArea&&pctx.cart===curCart)return pctx;
+  const z=priceData.find(x=>lowT(x.area)===lowT(myArea))||priceData[0]||null;
+  const stores=(z&&Array.isArray(z.stores)?z.stores:[]).map((s,i)=>({i,key:s.name+'|'+(s.branch||''),name:s.name,branch:s.branch||'',km:s.km}))
+    .sort((a,b)=>(typeof a.km==='number'?a.km:99)-(typeof b.km==='number'?b.km:99));
+  let cur=stores.find(s=>s.key===storePick)||null;const chosen=!!cur;
+  if(!cur&&stores.length){const top=viewZ(z).rank[0];cur=(top&&stores.find(s=>s.i===top.i))||stores[0]}
+  const rows={};(z&&Array.isArray(z.items)?z.items:[]).forEach(r=>rows[r.n]=r);
+  return pctx={pd:priceData,pick:storePick,area:myArea,cart:curCart,stores,cur,chosen,rows};
+}
+/* one product: tot = what it adds to the bill, pu = price per unit/kg, reg = the bill without its deal, k = how sure the price is */
+function lineOf(i){
+  const c=priceCtx(),q=+i.q||1,u=uOf(i),r=c.rows[i.n],byKg=!!r&&r.unit==='לק״ג',w=byKg||u==='kg',o={i,q,w,k:'none',tot:0,pu:0,amt:q};
+  if(i.pr&&Date.now()-i.pr.t<PR_TTL)return{...o,k:'man',l:!!i.pr.l,tot:r2(i.pr.l?i.pr.v:i.pr.v*q),pu:i.pr.l?i.pr.v/q:i.pr.v};
+  const m=c.cur&&(((extra.buys||{})[i.id]||{}).p||{})[c.cur.name];
+  if(Array.isArray(m)&&m[2]===u&&Date.now()-m[1]<MEMO_TTL)return{...o,k:'mem',tot:r2(m[0]*q),pu:m[0]};
+  if(!r||!c.cur)return o;
+  let p=(r.prices||[])[c.cur.i],k='st',d=(r.dp||[])[c.cur.i],n=(r.dq||[])[c.cur.i]||1,amt=q;
+  if(typeof p!=='number'){const ok=(r.prices||[]).filter(x=>typeof x==='number').sort((a,b)=>a-b);if(!ok.length)return o;p=ok[(ok.length-1)>>1];k='est';d=null}
+  if(byKg&&u!=='kg'){amt=q*(u==='u'?.2:.5);k='est'}                       // 5 cucumbers of a per-kg price: about 200 g each
+  else if(!byKg&&u==='kg'){k='est';d=null;if(r.per&&r.per.b==='kg')p=r.per.pu}
+  const reg=p*amt;let tot=reg;
+  if(typeof d==='number'&&d<p&&amt>=n){const g=n>1?Math.floor(amt/n+1e-9)*n:amt;tot=g*d+(amt-g)*p}  // "3 for 20" with 4 in the cart: the 4th is full price
+  return{...o,k,amt,pu:p,tot:r2(tot),reg:r2(reg)};
+}
+const sure=l=>l.k==='man'||l.k==='mem';
+function sumOf(list){const L=list.map(lineOf);return{L,t:r2(L.reduce((s,l)=>s+l.tot,0)),none:L.filter(l=>l.k==='none').length,ap:L.some(l=>!sure(l))}}
+const cartSum=()=>sumOf(Object.values(items).filter(i=>i.d));
+const apx=(ap,t)=>(ap?'≈':'')+fmt(t);
+function runTxt(){const s=cartSum();return s.t>0?` · סה״כ ${apx(s.ap,s.t)}`:''}
+function priceTag(i){const l=lineOf(i);if(l.k==='none'&&!i.d)return'';
+  return`<button type="button" class="ptag${sure(l)?' ok':''}" data-price="${esc(i.id)}" aria-label="${l.k==='none'?'הוספת מחיר':'תיקון מחיר'}: ${esc(i.n)}">${l.k==='none'?'+ מחיר':apx(!sure(l),l.tot)}</button>`}
+/* remember typed unit prices with the purchase dates, per chain, so next time the total is closer */
+function paidMemo(i,old,now){const p={...(old&&typeof old==='object'?old:{})};
+  if(i.pr&&!i.pr.l&&i.pr.s&&now-i.pr.t<PR_TTL)p[i.pr.s]=[i.pr.v,now,uOf(i)];
+  Object.keys(p).sort((a,b)=>p[b][1]-p[a][1]).slice(4).forEach(k=>delete p[k]);return Object.keys(p).length?p:null}
+
+$('list').insertAdjacentHTML('beforebegin','<div id="runBar" hidden></div>');
+document.body.insertAdjacentHTML('beforeend',`<div class="payask" id="regChk" hidden><form class="xform" id="regF" style="display:block"><h3>🧾 בדיקה מול הקופה</h3><p>כתבו כמה יצא בקופה, ואחפש איזה מוצר גרם להפרש.</p><div class="xform"><input id="regN" type="number" inputmode="decimal" min="0" max="99999" step="0.01" placeholder="₪" aria-label="הסכום בקופה בשקלים"><button class="addbtn" type="submit">בדיקה</button></div><div id="regR" aria-live="polite"></div><button class="ghost skip" type="button" id="regX">סגירה</button></form></div>
+<div class="payask" id="prEd" hidden><form class="xform" id="prF" style="display:block"><h3 id="prH"></h3><p id="prP"></p><div class="xform"><input id="prN" type="number" inputmode="decimal" min="0" max="9999" step="0.01" placeholder="₪" aria-label="מחיר בשקלים"><button class="addbtn" type="submit">שמירה</button></div><button class="ghost skip" type="button" id="prDel">חזרה למחיר של הסופר</button><button class="ghost skip" type="button" id="prX">ביטול</button></form></div>`);
+function paintRun(){
+  const el=$('runBar'),s=cartSum(),c=priceCtx(),n=s.L.length;
+  el.hidden=!n;if(!n)return;
+  const all=sumOf(Object.values(items).filter(i=>i.d||!i.x));
+  el.innerHTML=`<div class="rs"><b>${s.t>0?apx(s.ap,s.t):'—'}</b><small>${n===1?'מוצר אחד':n+' מוצרים'}${s.none?` · ${s.none===1?'אחד בלי מחיר':s.none+' בלי מחיר'}`:''}${all.L.length>n&&all.t>0?` · הכול ${all.ap?'≈':''}₪${Math.round(all.t)}`:''}</small></div><button type="button" data-regopen>🧾 בדיקה בקופה</button>`;
+  const card=$('shopBar').querySelector('.shopb');if(!card)return;
+  const btn=card.querySelector('[data-shopend]');
+  const h=c.stores.length?`<label class="rstore${c.chosen?'':' ask'}"><span>${c.chosen?'🏪 קונים ב':'🏪 באיזה סופר אתם?'}</span><select id="runSt" aria-label="הסופר שבו קונים">${c.chosen?'':`<option value="">לבחירה</option>`}${c.stores.map(x=>`<option value="${esc(x.key)}"${c.chosen&&x===c.cur?' selected':''}>${esc(x.name)} ${esc(x.branch)}${typeof x.km==='number'?` · ${x.km} ק״מ`:''}</option>`).join('')}</select></label>${c.chosen?'':`<small>בינתיים הסכום לפי ${esc(c.cur.name)} ${esc(c.cur.branch)}</small>`}`
+    :pricesLoading?'':`<small>כדי שהסכום יתמלא לבד, בחרו אזור ב־☰ ← הגדרות ← אזור חיפוש. אפשר גם ללחוץ על "+ מחיר" ליד מוצר.</small>`;
+  if(btn)btn.insertAdjacentHTML('beforebegin',h);else card.insertAdjacentHTML('beforeend',h);
+}
+$('shopBar').addEventListener('change',e=>{if(e.target.id!=='runSt'||!e.target.value)return;storePick=e.target.value;try{localStorage.setItem(STK,storePick)}catch(x){}render()});
+$('runBar').addEventListener('click',e=>{if(e.target.closest('[data-regopen]'))openReg()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-price]');if(b)openPrEd(b.dataset.price)});
+const _render4=render;render=function(){_render4();paintRun();if(!$('regChk').hidden)drawReg()};
+/* prices are read once when shopping starts, and again if they got old */
+let runAsk=0;const _toggle4=toggle;toggle=function(id){_toggle4(id);if(items[id]&&items[id].d&&Date.now()-runAsk>30*60e3){runAsk=Date.now();pricesLoader()}};
+
+/* typing the real price of one product */
+let prId='';
+function openPrEd(id){const it=items[id];if(!it)return;const l=lineOf(it);prId=id;
+  $('prH').textContent='💰 '+it.n;
+  $('prP').textContent=l.w?`כמה עלה בסך הכול (${fmtQ(it)}), לפי המדבקה או הקבלה?`:l.q>1?`מחיר ל${uOf(it)==='pk'?'חבילה אחת':'יחידה אחת'} (בעגלה: ${fmtQ(it)})`:'המחיר לפי המדף או הקבלה';
+  $('prN').value=l.k==='none'?'':l.w?l.tot:r2(l.pu);$('prDel').hidden=l.k!=='man';$('prEd').hidden=false;setTimeout(()=>$('prN').select(),80)}
+function closePrEd(){$('prEd').hidden=true;prId=''}
+function setPrice(it,v,line){const c=priceCtx();it.pr={v:r2(v),t:Date.now(),...(line?{l:1}:{}),...(c.chosen?{s:c.cur.name}:{})}}
+$('prF').addEventListener('submit',e=>{e.preventDefault();const it=items[prId],v=+$('prN').value||0;if(!it||!(v>0&&v<1e4))return;setPrice(it,v,lineOf(it).w);sched(it.id);closePrEd();render()});
+$('prDel').addEventListener('click',()=>{const it=items[prId];if(it){delete it.pr;sched(it.id)}closePrEd();render()});
+$('prX').addEventListener('click',closePrEd);
+
+/* the register shows another sum: which product explains the gap? */
+function suspects(gap,done,left){
+  const g=Math.abs(gap),out=[];
+  // how well `v` explains the gap: 0 = to the agora (a cash bill is rounded to 10 agorot), up to 2 = close, given how sure the price is
+  const fit=(v,l,base)=>{const e=Math.abs(v-g);if(!(v>0))return null;if(e<=.051)return base+(sure(l)?0:.2);const tol=v*(sure(l)?0:l.k==='est'?.2:.1);return e<=tol?base+1+e/tol:null};
+  const put=(s,o)=>{if(s!==null)out.push({s,...o})};
+  if(gap>0){
+    left.forEach(l=>put(fit(l.tot,l,l.i.x?.6:0),{l,t:`אולי שכחתם לסמן: ${l.i.n}`,x:`המחיר ${apx(!sure(l),l.tot)}, כמו ההפרש. זה כבר בעגלה?`,b:'כן, לקחנו',a:'mark'}));
+    done.forEach(l=>{
+      if(l.reg>l.tot)put(fit(r2(l.reg-l.tot),l,.3),{l,t:`המבצע על ${l.i.n} לא נכנס`,x:`במחיר רגיל זה ${fmt(l.reg)} במקום ${fmt(l.tot)}. שווה להראות לקופאי.`,b:'חויב מחיר רגיל',a:'line',v:l.reg});
+      if(!l.w&&!l.l)[1,2].forEach(k=>put(fit(r2(l.pu*k),l,.6+k*.2),{l,t:k===1?`${l.i.n}: אולי נסרק פעם אחת יותר מדי`:`${l.i.n}: אולי נסרקו עוד ${k}`,x:`כל אחד ${apx(!sure(l),l.pu)}. בדקו בקבלה כמה נספרו.`,b:`יש בעגלה ${l.q+k}`,a:'qty',v:l.q+k}));
+    });
+    const no=done.filter(l=>l.k==='none');if(no.length===1)put(1.1,{l:no[0],t:`ל${no[0].i.n} אין מחיר באפליקציה`,x:`אולי עלה ${fmt(g)}.`,b:`כן, ${fmt(g)}`,a:'line',v:g});
+    if(!out.some(o=>o.a==='mark'))for(let a=0;a<left.length;a++)for(let b=a+1;b<left.length;b++){const A=left[a],B=left[b];if(A.tot&&B.tot&&Math.abs(A.tot+B.tot-g)<=.051)put(1.3,{l:A,l2:B,t:`אולי שכחתם לסמן: ${A.i.n} וגם ${B.i.n}`,x:`ביחד ${fmt(r2(A.tot+B.tot))}, כמו ההפרש. זה כבר בעגלה?`,b:'כן, לקחנו',a:'mark'})}
+  }else done.forEach(l=>{
+    put(fit(l.tot,l,.2),{l,t:`אולי לא נסרק בקופה: ${l.i.n}`,x:`סימנתם שזה בעגלה (${apx(!sure(l),l.tot)}). בדקו אם זה בקבלה.`,b:'לא קנינו',a:'unmark'});
+    if(!l.w&&!l.l)for(let k=1;k<l.q&&k<=3;k++)put(fit(r2(l.pu*k),l,.4+k*.2),{l,t:`${l.i.n}: אולי נספרו רק ${l.q-k}`,x:`ברשימה כתוב ${l.q}, כל אחד ${apx(!sure(l),l.pu)}.`,b:`יש רק ${l.q-k}`,a:'qty',v:l.q-k});
+  });
+  done.filter(l=>l.w&&l.pu&&l.k!=='man').forEach(l=>{const kg=l.amt+gap/l.pu,dv=Math.abs(gap/l.pu);
+    if(kg>.05&&dv<=Math.max(.25,l.amt*.4))put(1.2+dv/l.amt,{l,t:`${l.i.n}: המשקל בקופה שונה`,x:`לפי ההפרש המשקל היה בערך ${r2(kg)} ק״ג, ולא ${r2(l.amt)}.`,b:`עלה ${fmt(r2(l.tot+gap))}`,a:'line',v:r2(l.tot+gap)})});
+  const seen=new Set();
+  return out.sort((a,b)=>a.s-b.s).filter(o=>!seen.has(o.l.i.id)&&seen.add(o.l.i.id)).slice(0,4);
+}
+let susNow=[];
+function openReg(){if(regCart!==curCart){regPaid=0;regCart=curCart}$('regN').value=regPaid||'';$('regChk').hidden=false;drawReg();if(!regPaid)setTimeout(()=>$('regN').focus(),80)}
+function closeReg(){$('regChk').hidden=true}
+function drawReg(){
+  const el=$('regR');susNow=[];if(!regPaid){el.innerHTML='';return}
+  const s=cartSum(),gap=r2(regPaid-s.t),g=Math.abs(gap),exact=g<=.051,close=!exact&&s.ap&&g<=Math.max(1,regPaid*.01);
+  let h=`<div class="rgap ${exact||close?'ok':'bad'}"><div><small>בקופה</small><b>${fmt(regPaid)}</b></div><div><small>באפליקציה</small><b>${fmt(s.t)}</b></div><div><small>${exact?'הפרש':gap>0?'הקופה גבוהה ב־':'הקופה נמוכה ב־'}</small><b>${fmt(g)}</b></div></div>`;
+  if(exact)h+=`<p class="rok">🎉 הסכום תואם.</p>`;
+  else{
+    if(close)h+=`<p class="rok">✓ קרוב מאוד. הפרש כזה הוא בדרך כלל משקל, שקית או פיקדון.</p>`;
+    else{
+      susNow=suspects(gap,s.L,sumOf(Object.values(items).filter(i=>!i.d)).L);
+      h+=susNow.length?`<h4>${susNow[0].s<1?'מה כנראה גרם להפרש':'מה אולי גרם להפרש'}</h4>`+susNow.map((o,k)=>`<div class="sus${k===0&&o.s<1?' top':''}">${miniPic(o.l.i)}<div><b>${esc(o.t)}</b><small>${esc(o.x)}</small></div><button type="button" class="ghost" data-sus="${k}">${esc(o.b)}</button></div>`).join('')
+        :`<p class="rok">לא מצאתי מוצר אחד שמסביר את ההפרש.</p>`;
+    }
+    const un=s.L.filter(l=>!sure(l)).sort((a,b)=>(b.k==='none')-(a.k==='none')||b.tot-a.tot);
+    if(un.length&&!close)h+=`<h4>מחירים שכדאי להשוות לקבלה</h4><p>המחיר באפליקציה הוא של מוצר דומה, ואולי לקחתם מותג אחר. לחצו כדי לתקן, וההפרש יתעדכן.</p><div class="unc">${un.slice(0,6).map(l=>`<button type="button" data-price="${esc(l.i.id)}">${esc(l.i.n)} · ${l.k==='none'?'אין מחיר':'≈'+fmt(l.tot)}</button>`).join('')}</div>`;
+  }
+  if(s.L.length)h+=`<button class="addbtn" type="button" data-regend style="width:100%;margin-top:12px">✓ סיום קנייה, ${fmt(regPaid)}</button>`;
+  el.innerHTML=h;
+}
+$('regF').addEventListener('submit',e=>{e.preventDefault();const v=r2(+$('regN').value||0);if(!(v>0&&v<1e5))return;regPaid=v;regCart=curCart;$('regN').blur();drawReg()});
+$('regX').addEventListener('click',closeReg);
+$('regR').addEventListener('click',e=>{
+  const p=e.target.closest('[data-price]');if(p){openPrEd(p.dataset.price);return}
+  if(e.target.closest('[data-regend]')){closeReg();$('clearDone').click();return}
+  const b=e.target.closest('[data-sus]'),o=b&&susNow[+b.dataset.sus];if(!o)return;
+  [o.l,o.l2].filter(Boolean).forEach(l=>{const it=items[l.i.id];if(!it)return;
+    if(o.a==='mark'){it.d=true;delete it.x}else if(o.a==='unmark')it.d=false;else if(o.a==='qty')it.q=fixQ(o.v,uOf(it));else setPrice(it,o.v,1);sched(it.id)});
+  lastUndo=null;render();sharePresence(shopStat())});
+['regChk','prEd'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.id===id)(id==='prEd'?closePrEd:closeReg)()}));
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('prEd').hidden)closePrEd();else if(!$('regChk').hidden)closeReg()});
 
 /* every finished shop is kept with its date and what was in the cart (family doc field trips, last 30) */
 let lastTripT='';
@@ -2022,6 +2168,8 @@ $('sheetBody').addEventListener('click',e=>{const b=e.target.closest('[data-trip
    History steps are added only right after a tap (Chrome skips steps added without one). */
 function startView(){return localStorage.getItem('shoplist.start')==='list'?'list':'home'}
 const LAYERS=[
+  [()=>!$('prEd').hidden,()=>closePrEd()],
+  [()=>!$('regChk').hidden,()=>closeReg()],
   [()=>!$('onb').hidden,()=>closeGuide()],
   [()=>!$('setPane').hidden,()=>closeSettings()],
   [()=>!$('drawer').hidden,()=>closeDrawer()],
@@ -2034,14 +2182,15 @@ const depth=()=>$('login').hidden?LAYERS.filter(([o])=>o()).length:0;
 const hDepth=()=>(history.state&&+history.state.sl)||0;
 let skipPops=0;
 function syncBack(){
+  if(skipPops)return;   // a step back is already on its way (a tap on a form's button arrives as a click and as a submit)
   const d=depth(),h=hDepth();
   if(d>h){for(let i=h+1;i<=d;i++)history.pushState({sl:i},'')}
-  else if(d<h){skipPops+=h-d;history.go(d-h)}
+  else if(d<h){skipPops=1;history.go(d-h)}
 }
 document.addEventListener('click',()=>setTimeout(syncBack,0),true);
 document.addEventListener('submit',()=>setTimeout(syncBack,0),true);
 addEventListener('popstate',()=>{
-  if(skipPops>0){skipPops--;return}
+  if(skipPops){skipPops=0;syncBack();return}
   const want=hDepth();let guard=8;
   while(depth()>want&&guard--){const top=LAYERS.find(([o])=>o());if(!top)break;top[1]()}
 });
@@ -2109,7 +2258,7 @@ showTitle();bellState();renderChips();render();setSync('wait');handleShare();if(
     const fresh=got.filter(v=>v&&v.area).sort((x,y)=>String(x.area).localeCompare(String(y.area),'he'));
     if(fresh.length||!priceData.length)priceData=fresh;else pricesAt=0;pricesLoading=false;
     if(!$('pricePane').hidden)renderPrices();
-    renderHome();if(sheetKind==='deals')renderSheet();
+    render();if(sheetKind==='deals')renderSheet();
   };
   Au.onAuthStateChanged(auth,async u=>{
     if(stop){stop();stop=null}
